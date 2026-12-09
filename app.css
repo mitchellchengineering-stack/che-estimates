@@ -1370,3 +1370,37 @@ a.practice-flag { text-decoration: none; }
 .pg.form .foffice { border: 1.5px dashed #c4c9ce; border-radius: 10px; padding: 8px 12px; } .pg.form .foffice p { margin: 0 0 6px; font-size: 9.5px; font-weight: 800; color: #5c636b; letter-spacing: .06em; }
 .pg.form .foffice div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; font-size: 10px; color: #5c636b; }
 .pg.form .tcs li { font-size: 10.3px; line-height: 1.5; }
+
+/* ================= Framework welcome and loading screens ================= */
+body.fw .sidebar, body.fw #topbar, body.fw .topbar, body.fw nav.side { display: none !important; }
+body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+.fw-wrap { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; background: #fff; z-index: 50; }
+.fw-left { display: flex; flex-direction: column; padding: clamp(32px, 6vh, 70px) clamp(28px, 6vw, 90px); min-height: 0; }
+.fw-logo { width: 230px; max-width: 70%; }
+.fw-mid { margin: auto 0; max-width: 480px; }
+.fw-mid h1 { margin: 0; font-size: clamp(44px, 5.4vw, 72px); font-weight: 800; font-stretch: 118%; line-height: 1; letter-spacing: -.01em; color: #15171a; }
+.fw-mid h1 span { color: #f5c400; }
+.fw-lead { margin: 16px 0 30px; font-size: 18px; color: #4a5158; line-height: 1.5; }
+.fw-g { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 26px; border-radius: 16px; border: 0; background: #15171a; color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 10px 26px rgba(21,23,26,.22); }
+.fw-g svg { background: #fff; border-radius: 50%; padding: 3px; width: 26px; height: 26px; }
+.fw-g:hover { transform: translateY(-1px); } .fw-g:focus-visible, .fw-other:focus-visible { outline: 3px solid #f5c400; outline-offset: 3px; }
+.fw-other { display: block; margin-top: 12px; background: none; border: 0; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 600; color: #4a5158; text-decoration: underline; cursor: pointer; }
+.fw-hint { margin: 16px 0 0; font-size: 13px; color: #8a939b; }
+.fw-err { margin: 0 0 18px; padding: 10px 14px; border-radius: 12px; background: #fbe6e4; color: #b3261e; font-size: 14px; }
+.fw-foot { margin: 0; font-size: 12px; color: #8a939b; }
+.fw-right { position: relative; overflow: hidden; background: radial-gradient(900px 500px at 100% 0%, rgba(245,196,0,.22), transparent 60%), #1f1f1f; display: flex; align-items: center; justify-content: center; }
+.fw-roof { position: absolute; left: -60px; right: -60px; bottom: -40px; width: calc(100% + 120px); height: auto; opacity: .08; }
+.fw-tiles { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(440px, 80%); }
+.fw-tiles > div { background: #2a2c30; border: 1px solid #34373c; border-radius: 18px; padding: 18px; }
+.fw-tiles i { display: block; width: 30px; height: 6px; border-radius: 3px; background: #f5c400; margin-bottom: 14px; }
+.fw-tiles b { display: block; color: #fff; font-size: 16px; } .fw-tiles span { display: block; margin-top: 4px; color: #8a939b; font-size: 12.5px; }
+.fw-load { position: fixed; inset: 0; z-index: 50; background: #1f1f1f; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.fw-mark { width: 96px; height: 96px; border-radius: 26px; background: #2a2a2a; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 38px; color: #f5c400; letter-spacing: -.02em; box-shadow: 0 0 0 10px rgba(245,196,0,.08), 0 14px 40px rgba(0,0,0,.45); }
+.fw-mark span { color: #f5c400; }
+.fw-hi { margin: 0; font-size: 22px; font-weight: 700; }
+.fw-bar { width: 260px; height: 6px; border-radius: 3px; background: #34373c; overflow: hidden; }
+.fw-bar i { display: block; width: 40%; height: 100%; background: #f5c400; border-radius: 3px; animation: fw-slide 1.4s ease-in-out infinite; }
+@keyframes fw-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .fw-bar i { animation: none; width: 60%; } }
+.fw-sub { margin: 0; font-size: 14px; color: #8a939b; }
+@media (max-width: 820px) { .fw-wrap { grid-template-columns: 1fr; } .fw-right { display: none; } .fw-mid { margin: 40px 0; } }

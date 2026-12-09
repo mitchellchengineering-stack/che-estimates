@@ -265,6 +265,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['27', 'Dec 2026', ['The app is now called <b>Framework</b>, with a new welcome screen and loading screen.', 'You stay signed in to Google: the sign-in renews itself in the background, when the computer wakes, and when you come back to the app.', '<b>Accounts</b> tab with CH Engineering and CH Industries account applications.', 'The CH Industries logo on everything batten-related.']],
     ['21', 'Nov 2026', ['<b>Deliveries</b> in the menu: the driver\'s day on a phone, with photos, the client signing on screen, and the signed docket emailed for you to send.', '<b>Compliance</b> tab on every job: PS1, mill certificates, NASH statement, detailing, signed dockets and warranty, bundled into one PDF.', '<b>Undo</b> after deleting or changing something.', '<b>+ New</b> button at the top of every page.', 'This What\'s new list and the How to guides.', 'Easier to use on a phone.']],
     ['20', 'Nov 2026', ['Batten estimates: Accept online, open tracking and follow-ups.', 'Accept online picks up acceptances within a couple of minutes, with a Test button.', 'Search everything from the top bar.', 'Setup checklist in Settings.', 'Mark invoices paid, Owed to us, and overdue reminders.', 'Battens on the Dashboard.']],
     ['19', 'Nov 2026', ['Extras tab on jobs, Job complete, and Send final invoice to CH Accounts.']],
@@ -301,22 +302,42 @@
     </div>`;
 
   /* ---------- Start-up ---------- */
+  const GLOGO = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  const TILES = [['Estimates', 'Quote and follow up'], ['Production', 'From accepted to delivered'], ['Battens', 'Measure to machine file'], ['Deliveries', 'Signed on site'], ['Accounts', 'Applications and invoices'], ['Health and safety', 'Incidents and checks']];
+  /* Framework: the welcome screen before signing in */
+  const welcome = inner => {
+    document.body.classList.remove('ready'); document.body.classList.add('fw');
+    document.getElementById('main').innerHTML = `<div class="fw-wrap"><section class="fw-left"><img src="logo.png" alt="CH Engineering, steel framed homes" class="fw-logo">
+      <div class="fw-mid"><h1>Frame<span>work</span></h1>${inner}</div>
+      <p class="fw-foot">CH Engineering Ltd · CH Industries · Hamilton</p></section>
+      <section class="fw-right" aria-hidden="true"><svg class="fw-roof" viewBox="0 0 1200 420"><path d="M0 400 L600 120 L1200 400" fill="none" stroke="#f5c400" stroke-width="38"/><path d="M80 420 L600 190 L1120 420" fill="none" stroke="#fff" stroke-width="16"/><rect x="760" y="70" width="34" height="90" fill="#fff"/></svg>
+      <div class="fw-tiles">${TILES.map(([t, d]) => `<div><i></i><b>${t}</b><span>${d}</span></div>`).join('')}</div></section></div>`;
+  };
   const signInScreen = (msg = '') => {
-    document.getElementById('main').innerHTML = `<div class="signin"><img src="logo.png" alt="CH Engineering"><h1>Estimates</h1>
-      ${msg ? `<p class="err">${e(msg)}</p>` : '<p>Sign in with your CH Engineering Google account.</p>'}
-      <button class="btn primary big" id="signin-btn">Sign in with Google</button></div>`;
-    document.getElementById('signin-btn').onclick = async () => {
-      try { await App.G.signIn('select_account'); await boot(); } catch (er) { signInScreen(er.message); }
-    };
+    const known = App.G.hint; const name = (localStorage.getItem('che-user-name') || '').split(' ')[0];
+    welcome(`<p class="fw-lead">The CH system: estimates, production, battens, deliveries and accounts, all in one place.</p>
+      ${msg ? `<p class="fw-err" role="alert">${e(msg)}</p>` : ''}
+      <button class="fw-g" id="signin-btn">${GLOGO}${known ? `Continue as ${e(name || known)}` : 'Sign in with Google'}</button>
+      ${known ? '<button class="fw-other" id="signin-other">Use a different Google account</button>' : ''}
+      <p class="fw-hint">Use your CH Engineering Google account. You'll stay signed in on this computer.</p>`);
+    document.getElementById('signin-btn').onclick = async () => { try { await App.G.signIn(known ? '' : 'select_account'); await boot(); } catch (er) { signInScreen(er.message); } };
+    const o = document.getElementById('signin-other'); if (o) o.onclick = async () => { try { await App.G.signIn('select_account'); await boot(); } catch (er) { signInScreen(er.message); } };
+  };
+  const loadingScreen = () => {
+    const h = new Date().getHours(); const hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    const name = ((App.G.user && App.G.user.name) || localStorage.getItem('che-user-name') || '').split(' ')[0];
+    document.body.classList.add('fw');
+    document.getElementById('main').innerHTML = `<div class="fw-load" role="status"><div class="fw-mark">CH<span>.</span></div><p class="fw-hi">${hi}${name ? ', ' + e(name) : ''}</p><div class="fw-bar"><i></i></div><p class="fw-sub">Getting today's jobs ready…</p></div>`;
   };
   const boot = async () => {
-    document.getElementById('main').innerHTML = '<div class="loading">Loading your estimates…</div>';
+    loadingScreen();
     await st.load();
     const me = st.me();
     if (st.mode === 'drive' && me.unknown && S().users.length) {
-      document.getElementById('main').innerHTML = `<div class="signin"><img src="logo.png" alt=""><h1>No access</h1><p>${e(App.G.user.email)} isn't on the list of people who can use this app. Ask an admin to add you in Settings.</p><button class="btn" onclick="App.G.signOut()">Sign out</button></div>`;
+      welcome(`<p class="fw-lead">No access</p><p class="fw-err">${e(App.G.user.email)} isn't on the list of people who can use Framework. Ask an admin to add you in Settings, Team.</p><button class="fw-other" onclick="App.G.signOut()">Sign out and use another account</button>`);
       return;
     }
+    document.body.classList.remove('fw');
     document.body.classList.add('ready');
     App.render();
     if (st.mode === 'drive') setInterval(() => st.poll(), 45000);
@@ -330,6 +351,6 @@
         if (App.G.signedIn()) { try { await App.G.loadUser(); return await boot(); } catch (er) { /* token stale */ } }
         signInScreen();
       } else await boot();
-    } catch (er) { console.error(er); document.getElementById('main').innerHTML = `<div class="signin"><h1>Couldn't start</h1><p class="err">${e(er.message)}</p></div>`; }
+    } catch (er) { console.error(er); welcome(`<p class="fw-lead">Framework couldn't start.</p><p class="fw-err">${e(er.message)}</p><button class="fw-other" onclick="location.reload()">Try again</button>`); }
   });
 })();

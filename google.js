@@ -19,33 +19,66 @@ App.G = {
     this.tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: CHE_CONFIG.GOOGLE_CLIENT_ID, scope: this.SCOPES,
       callback: resp => {
-        if (resp.error) { resolver && resolver.rej(new Error(resp.error)); return; }
+        if (resp.error) { resolver && resolver.rej(new Error(resp.error)); resolver = null; return; }
         this.token = resp.access_token; this.expires = Date.now() + (resp.expires_in - 60) * 1000;
-        sessionStorage.setItem('che-token', JSON.stringify({ t: this.token, e: this.expires }));
-        resolver && resolver.res(this.token);
-      }
+        this.saveToken(); this.schedule();
+        if (App.state && App.state.needsReconnect) { App.state.needsReconnect = false; App.renderTop && App.renderTop(); }
+        resolver && resolver.res(this.token); resolver = null;
+      },
+      error_callback: er => { resolver && resolver.rej(new Error(er && er.type === 'popup_closed' ? 'Sign-in was closed before it finished.' : 'Google sign-in didn\'t finish.')); resolver = null; }
     });
-    this._req = prompt => new Promise((res, rej) => { resolver = { res, rej }; this.tokenClient.requestAccessToken({ prompt }); });
-    const saved = JSON.parse(sessionStorage.getItem('che-token') || 'null');
-    if (saved && saved.e > Date.now()) { this.token = saved.t; this.expires = saved.e; }
+    this._req = prompt => new Promise((res, rej) => { resolver = { res, rej }; const o = { prompt }; if (this.hint) o.hint = this.hint; this.tokenClient.requestAccessToken(o); });
+    /* the pass is kept on this computer (not just this tab), so closing and reopening the app doesn't ask again */
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('che-token') || sessionStorage.getItem('che-token') || 'null'); } catch (e) { /* none */ }
+    this.hint = (saved && saved.u) || localStorage.getItem('che-user') || '';
+    if (saved && saved.e > Date.now()) { this.token = saved.t; this.expires = saved.e; this.schedule(); }
+    this.watch();
+  },
+  saveToken() { try { localStorage.setItem('che-token', JSON.stringify({ t: this.token, e: this.expires, u: this.hint || '' })); } catch (e) { /* private mode */ } },
+  /* ---------- staying signed in ----------
+     Google gives the app a 1-hour pass. A few minutes before it runs out, the app quietly asks for a new one.
+     If the browser won't allow that on its own, it renews on your next click or key press instead,
+     and when the computer wakes up or you come back to the tab. */
+  schedule() {
+    clearTimeout(this._t); if (!this.token) return;
+    const wait = Math.max(5000, this.expires - Date.now() - 5 * 60000);
+    this._t = setTimeout(() => this.renew(true), wait);
+  },
+  async renew(quiet) {
+    if (this._renewing || !this.tokenClient) return; this._renewing = true;
+    try { await this._req(''); } catch (er) { if (quiet) this.armGesture(); }
+    finally { this._renewing = false; }
+  },
+  armGesture() {
+    if (this._armed) return; this._armed = true;
+    const go = () => { this._armed = false; document.removeEventListener('pointerdown', go, true); document.removeEventListener('keydown', go, true); if (!this.signedIn() || this.expires - Date.now() < 10 * 60000) this.renew(false); };
+    document.addEventListener('pointerdown', go, true); document.addEventListener('keydown', go, true);
+  },
+  watch() {
+    const check = () => { if (!this.token && !this.hint) return; if (!this.signedIn() || this.expires - Date.now() < 10 * 60000) { this.armGesture(); this.renew(true); } };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    window.addEventListener('focus', check); window.addEventListener('online', check);
+    /* a sleeping computer pauses timers, so notice when a lot of time has suddenly passed */
+    let last = Date.now(); setInterval(() => { const now = Date.now(); if (now - last > 90000) check(); last = now; }, 30000);
   },
   async signIn(prompt = '') { await this._req(prompt); await this.loadUser(); return this.user; },
   signedIn() { return !!this.token && this.expires > Date.now(); },
   async loadUser() {
     const r = await this.api('https://www.googleapis.com/oauth2/v3/userinfo');
     this.user = { email: (r.email || '').toLowerCase(), name: r.name || r.email };
+    this.hint = this.user.email; try { localStorage.setItem('che-user', this.hint); localStorage.setItem('che-user-name', this.user.name || ''); } catch (e) { /* fine */ } this.saveToken();
     return this.user;
   },
   signOut() {
     if (this.token) google.accounts.oauth2.revoke(this.token, () => {});
-    this.token = null; sessionStorage.removeItem('che-token'); location.reload();
+    this.token = null; sessionStorage.removeItem('che-token'); try { localStorage.removeItem('che-token'); localStorage.removeItem('che-user'); localStorage.removeItem('che-user-name'); } catch (e) { /* fine */ } location.reload();
   },
 
   async api(url, opts = {}, raw = false) {
-    if (!this.signedIn()) { App.state.needsReconnect = true; App.renderTop && App.renderTop(); throw new Error('Not signed in to Google. Click "Reconnect Google" at the top.'); }
+    if (!this.signedIn()) { App.state.needsReconnect = true; App.renderTop && App.renderTop(); this.armGesture(); throw new Error('Not signed in to Google. Click "Reconnect Google" at the top.'); }
     const headers = Object.assign({ Authorization: 'Bearer ' + this.token }, opts.headers || {});
     const r = await fetch(url, Object.assign({}, opts, { headers }));
-    if (r.status === 401) { this.token = null; App.state.needsReconnect = true; App.renderTop && App.renderTop(); throw new Error('Google session expired. Click "Reconnect Google" at the top.'); }
+    if (r.status === 401) { this.token = null; App.state.needsReconnect = true; App.renderTop && App.renderTop(); this.armGesture(); throw new Error('Google session expired. Click "Reconnect Google" at the top.'); }
     if (!r.ok) { let msg = r.statusText; try { const j = await r.json(); msg = (j.error && (j.error.message || j.error)) || msg; } catch (e) {} throw new Error('Google: ' + msg); }
     if (raw) return r;
     const ct = r.headers.get('content-type') || '';

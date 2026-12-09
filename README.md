@@ -1,6 +1,14 @@
 # CH Engineering Estimates
 
-## Latest update (version 26): Accounts tab, account applications, CH Industries logo
+## Latest update (version 27): Framework
+
+1. **Upload all the files** (including version.json) and commit.
+2. The app is now called **Framework**, with a new welcome and loading screen.
+3. Sign-in now lasts: it renews itself in the background. On a shared computer, use Sign out when you're done.
+
+---
+
+## Earlier update (version 26): Accounts tab, account applications, CH Industries logo
 
 1. **Upload all the files** (including accounts.js, logo-industries.png and version.json) and commit.
 2. **Accounts** (menu): download or email the CH Engineering and CH Industries account applications, and track them.
