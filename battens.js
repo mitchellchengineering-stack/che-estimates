@@ -76,7 +76,7 @@
 
   /* ---------- page ---------- */
   const TABS = [['', 'Overview'], ['estimates', 'Estimates'], ['jobs', 'Jobs'], ['clients', 'Clients'], ['machine', 'Machine files']];
-  const head = (tab, extra = '') => `<div class="page-head"><div><p class="sub" style="margin:0 0 6px">Ceiling battens: supply and install</p><h1>Battens</h1></div><div class="head-actions">${extra}<button class="btn primary" data-act="batNew">+ New batten estimate</button></div></div>
+  const head = (tab, extra = '') => `<div class="page-head"><div><img src="logo-industries.png" alt="CH Industries, building materials" class="ind-logo"><h1>Battens</h1><p class="sub" style="margin:4px 0 0">Ceiling battens: supply and install</p></div><div class="head-actions">${extra}<button class="btn primary" data-act="batNew">+ New batten estimate</button></div></div>
     <nav class="tabs">${TABS.map(([k, l]) => `<a href="#/battens${k ? '/' + k : ''}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   App.views.battens = (a, b) => {
     if (a === 'e' && b) return B.editView(b);
@@ -243,7 +243,7 @@
     const tcs = (c.tcs || []).filter(t => t.t || t.d);
     const after = tcs.length ? [`<section class="blk tcs"><h1 class="h1" data-title="Terms and conditions">Terms and conditions</h1><ol data-items>${tcs.map(t => `<li>${t.t ? `<b>${e(t.t)}.</b> ` : ''}${e(t.d || '')}</li>`).join('')}</ol></section>`] : [];
     if (extras.length) meta.push(['Extras added', App.fmtLong(App.today())]);
-    return { batten: true, head: D.fullHead('Ceiling batten estimate', x.number, meta), run: D.runHead(x.number, B.name(x)), foot: D.footFull(true, true), flow, bottom, after, number: x.number };
+    return D.brand({ batten: true, head: D.fullHead('Ceiling batten estimate', x.number, meta), run: D.runHead(x.number, B.name(x)), foot: D.footFull(true, true), flow, bottom, after, number: x.number }, 'logo-industries.png');
   };
   A.batPdf = () => { const x = cur(); App.Docs.preview(`${x.number} batten estimate`, B.spec(x), { pdfName: `${x.number} - ${B.name(x)} Ceiling Battens.pdf` }); };
   A.batEmail = async () => {
@@ -370,7 +370,7 @@
     if ((j.plans || []).length) flow.push(R.section('Plans', R.table(['File', 'Added'], j.plans.map(pl => [e(pl.name), App.fmtShort(App.iso(new Date(pl.at)))]))));
     const rows = ((j.machine || {}).rows || []).map((r, i) => [String(i + 1), String(r.qty || ''), String(r.len || '')]).filter(r => r[1]);
     if (rows.length) flow.push(R.section('Machine file', R.table(['Room', 'Qty', 'Length (mm)'], rows, [1, 2])));
-    return R.spec('Batten job summary', `${x.number}`, [['Site', B.name(x)], ['Client', B.who(x)]], flow);
+    return App.Docs.brand(R.spec('Batten job summary', `${x.number}`, [['Site', B.name(x)], ['Client', B.who(x)]], flow), 'logo-industries.png');
   };
   B.fileJob = async x => {
     if (st.mode !== 'drive') return;
@@ -462,7 +462,7 @@
     const flow = [D.blk(`<div class="mgrid">${box('Client', B.who(x))}${box('Lot and address', B.name(x))}${box('Measured by', j.measuredBy)}${box('Date', j.measureDate ? App.fmtLong(j.measureDate) : '')}${box('House area', (x.houseArea ? fmt(x.houseArea) + ' m², ' : '') + `battens at ${x.centres} crs`)}${box('Raking ceilings', x.raking ? (x.flashings ? 'Yes, custom angle flashings' : 'Yes') : 'No')}</div>`),
       D.blk(`<table class="mtable"><thead><tr><th>Room</th><th>Qty</th><th>Length (mm)</th></tr></thead><tbody data-items>${Array.from({ length: n }, (_, i) => `<tr><td>${i + 1}</td><td></td><td></td></tr>`).join('')}</tbody></table>`)];
     if ((j.plans || []).length) flow.unshift(D.blk(`<p class="mplans">Plans: Google Drive, Battens / ${e(x.number)} / Plans</p>`));
-    return { theme: 'cover', measure: true, head: D.fullHead('Measure sheet', x.number, [['Printed', App.fmtStamp(Date.now())]]), run: D.runHead(x.number, 'Measure sheet, continued'), foot: D.footFull(false), flow, bottom: '', after: [], number: x.number };
+    return D.brand({ theme: 'cover', measure: true, head: D.fullHead('Measure sheet', x.number, [['Printed', App.fmtStamp(Date.now())]]), run: D.runHead(x.number, 'Measure sheet, continued'), foot: D.footFull(false), flow, bottom: '', after: [], number: x.number }, 'logo-industries.png');
   };
   A.batMeasurePdf = el => { const x = B.get(el.dataset.id) || cur(); App.Docs.preview(`${x.number} measure sheet`, B.measureSpec(x), { pdfName: `${x.number} Measure sheet.pdf` }); };
 
@@ -588,7 +588,7 @@
       if (R.has('estimates')) flow.push(R.section('Estimates', R.table(['Number', 'Client', 'Lot and address', 'Price', 'Status'], list.map(x => [e(x.number), e(B.who(x)), e(B.name(x)), App.money(B.calc(x).total, 0), STATUS[x.status][0]]), [3])));
       if (R.has('jobs')) flow.push(R.section('Jobs', R.table(['Job', 'Client', 'Lot and address', 'Stage', 'Install'], B.jobs().map(x => [e(x.number), e(B.who(x)), e(B.name(x)), (STAGES.find(s2 => s2[0] === x.job.stage) || [, ''])[1], x.job.installDate ? App.fmtShort(x.job.installDate) : '-']))));
       const t = R.titled('Battens', 'battens');
-      R.show(t, R.spec('Battens summary', t, [['Period', r.label]], flow), `${t} ${r.label}`);
+      R.show(t, App.Docs.brand(R.spec('Battens summary', t, [['Period', r.label]], flow), 'logo-industries.png'), `${t} ${r.label}`);
     };
   }
 })();

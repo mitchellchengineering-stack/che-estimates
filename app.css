@@ -1339,3 +1339,34 @@ a.practice-flag { text-decoration: none; }
 
 .pg .signed-stamp.amber { background: #8a5a00; }
 .pg .left-where { margin: 8px 0 0; font-size: 13px; }
+
+/* CH Industries logo on the Battens page */
+.ind-logo { height: 46px; width: auto; display: block; margin-bottom: 8px; }
+/* Accounts */
+.acc-xero { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.acc-xero .xlogo { width: 54px; height: 54px; border-radius: 50%; background: #13b5ea; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+.acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.acc-card { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.acc-logo { height: 54px; width: auto; align-self: flex-start; }
+@media (max-width: 900px) { .acc-grid { grid-template-columns: 1fr; } }
+/* account application PDF: plain header (no yellow line), fill-in boxes */
+.pg.form .fhead { padding-top: 34px; }
+.pg.form .fhead .logo { width: auto; height: 64px; }
+.pg.form .fco { font-size: 11px; line-height: 1.5; color: #3d444b; } .pg.form .fco b { color: #15171a; font-size: 12px; }
+.pg.form .ftitle { padding: 10px 48px 0; flex: none; } .pg.form .ftitle h1 { margin: 0; font-size: 28px; font-weight: 800; } .pg.form .ftitle p { margin: 2px 0 0; font-size: 11.5px; color: #5c636b; }
+.pg.form .pg-run img { height: 36px; width: auto; }
+.pg.form .blk { margin-top: 12px; }
+.pg.form .h2 { font-size: 13px; margin-bottom: 6px; }
+.pg.form .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.pg.form .fbox { border: 1px solid #c4c9ce; border-radius: 6px; padding: 3px 8px; min-height: 34px; } .pg.form .fbox.full { grid-column: 1 / -1; }
+.pg.form .fbox span { font-size: 8.5px; font-weight: 800; color: #5c636b; text-transform: uppercase; letter-spacing: .04em; }
+.pg.form .fticks { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 7px 0 0; font-size: 11px; } .pg.form .fticks b { font-size: 10.5px; }
+.pg.form .fticks i { display: inline-block; width: 11px; height: 11px; border: 1.3px solid #15171a; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.pg.form .fkey { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 10.8px; line-height: 1.45; }
+.pg.form .fnote { margin: 8px 0 0; font-size: 10.5px; color: #5c636b; }
+.pg.form .fpara { font-size: 10.8px; line-height: 1.5; }
+.pg.form .fsigs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-top: 8px; }
+.pg.form .fsigs > div { border-bottom: 1.2px solid #15171a; height: 36px; display: flex; align-items: flex-end; padding-bottom: 3px; } .pg.form .fsigs span { font-size: 8.5px; font-weight: 800; color: #5c636b; text-transform: uppercase; }
+.pg.form .foffice { border: 1.5px dashed #c4c9ce; border-radius: 10px; padding: 8px 12px; } .pg.form .foffice p { margin: 0 0 6px; font-size: 9.5px; font-weight: 800; color: #5c636b; letter-spacing: .06em; }
+.pg.form .foffice div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; font-size: 10px; color: #5c636b; }
+.pg.form .tcs li { font-size: 10.3px; line-height: 1.5; }

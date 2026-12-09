@@ -20,6 +20,8 @@ App.Docs = {
 
   /* ---------- building blocks ---------- */
   co() { return App.store.s().company; },
+  /* CH Industries (battens and building materials) use their own logo */
+  brand(spec, logo) { if (!logo) return spec; spec.logo = logo; ['head', 'run'].forEach(k => { if (spec[k]) spec[k] = spec[k].replace(/src="logo\.png"/g, `src="${logo}"`).replace(/alt="CH Engineering[^"]*"/g, 'alt="CH Industries, building materials"'); }); return spec; },
   fullHead(label, number, meta = [], chips = '') {
     return `<div class="pg-head"><img class="logo" src="logo.png" alt="CH Engineering, steel framed homes">
       <div class="tb">${label ? `<p class="lbl">${this.e(label)}</p>` : ''}<p class="num">${this.e(number)}</p>
@@ -258,7 +260,7 @@ App.Docs = {
   preload() {
     /* load the logos and every font weight the pages use before measuring, so page breaks land in the right place */
     const fonts = document.fonts && document.fonts.load ? ['400', '600', '700', '800'].map(w => document.fonts.load(`${w} 13px Archivo`).catch(() => {})) : [];
-    if (!this._pre) this._pre = Promise.all(fonts.concat(['logo.png', 'axxis.png', 'nash.png'].map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; }))));
+    if (!this._pre) this._pre = Promise.all(fonts.concat(['logo.png', 'axxis.png', 'nash.png', 'logo-industries.png'].map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; }))));
     return this._pre;
   },
   async paginate(spec) {
@@ -273,7 +275,7 @@ App.Docs = {
     const pages = [];
     const toEl = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     const newPage = first => {
-      const p = toEl(`<div class="pg${spec.landscape ? ' land' : ''}${spec.theme && spec.theme !== 'estimate' ? ' theme-cover' : ''}${spec.compact ? ' compact' : ''}${spec.batten ? ' batten' : ''}${spec.measure ? ' measure' : ''}"><img class="pg-wm" src="logo.png" alt=""><div class="pg-bar"></div>${first ? spec.head : spec.run}<div class="pg-body"></div>${spec.foot}</div>`);
+      const p = toEl(`<div class="pg${spec.landscape ? ' land' : ''}${spec.theme && spec.theme !== 'estimate' ? ' theme-cover' : ''}${spec.compact ? ' compact' : ''}${spec.batten ? ' batten' : ''}${spec.measure ? ' measure' : ''}${spec.form ? ' form' : ''}"><img class="pg-wm" src="${spec.logo || 'logo.png'}" alt="">${spec.noBar ? '' : '<div class="pg-bar"></div>'}${first ? spec.head : spec.run}<div class="pg-body"></div>${spec.foot}</div>`);
       host.appendChild(p); pages.push(p); return p.querySelector('.pg-body');
     };
     const over = b => b.scrollHeight > b.clientHeight + 1;
@@ -303,7 +305,9 @@ App.Docs = {
         if (!rest.length) return;
         const next = el.cloneNode(true); const nItems = next.querySelector('[data-items]'); nItems.innerHTML = ''; rest.forEach(r => nItems.appendChild(r));
         if (!moved && wasEmpty) { body.appendChild(next); return; }
-        if (moved) { markCont(next); splits.push({ a: sItems, b: nItems, page: pages.length }); }
+        if (moved) { markCont(next); splits.push({ a: sItems, b: nItems, page: pages.length });
+          /* numbered lists carry on from where the last page left off */
+          if (nItems.tagName === 'OL') nItems.setAttribute('start', (App.num(sItems.getAttribute('start')) || 1) + sItems.children.length); }
         body = newPage(false);
         return place(next, guard + 1);
       }

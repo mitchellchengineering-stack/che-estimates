@@ -1,6 +1,15 @@
 # CH Engineering Estimates
 
-## Latest update (version 25): CH Delivery, the driver's app
+## Latest update (version 26): Accounts tab, account applications, CH Industries logo
+
+1. **Upload all the files** (including accounts.js, logo-industries.png and version.json) and commit.
+2. **Accounts** (menu): download or email the CH Engineering and CH Industries account applications, and track them.
+3. **Settings > Accounts:** payment wording, interest rate, CH Industries details, and the Terms of Trade wording.
+4. Have your lawyer or accountant check the account application and Terms of Trade before you send them.
+
+---
+
+## Earlier update (version 25): CH Delivery, the driver's app
 
 1. **Upload all the files** (including delivery.html, delivery.webmanifest, the chd- icons and version.json) and commit.
 2. **Update the helper script:** replace its code with **Code-Mitchell.gs**, Save, then Deploy > Manage deployments > pencil > New version > Deploy. (Davin's helper: Code-Davin.gs.) The driver app runs through it.
