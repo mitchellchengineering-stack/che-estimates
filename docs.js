@@ -7,6 +7,7 @@ App.Docs = {
   W: 794, H: 1123,
 
   async ensureImage(est) {
+    if (est.design && App.FP) { try { await App.FP.ensure(est); } catch (er) { /* fine */ } }
     if (!est.image) return null;
     const key = est.image.driveId || est.id;
     if (this.imgCache[key]) return this.imgCache[key];

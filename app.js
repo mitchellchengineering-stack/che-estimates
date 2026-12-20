@@ -10,6 +10,7 @@
     ['sales', 'Sales', '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'],
     ['production', 'Production', '<path d="M3 20V9l6 4V9l6 4V5h6v15z"/>'],
     ['driver', 'Deliveries', '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'],
+    ['framepro', 'CH FramePro', '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'],
     ['battens', 'Battens', '<path d="M3 6h18M3 12h18M3 18h18"/><path d="M6 4v16M18 4v16" opacity=".5"/>'],
     ['accounts', 'Accounts', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>'],
     ['detailing', 'Detailing', '<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/>'],
@@ -103,7 +104,7 @@
       if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
-    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b] }[r.name] || ['home'];
+    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a] }[r.name] || ['home'];
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
@@ -267,6 +268,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['32', 'Dec 2026', ['<b>CH FramePro</b> is now inside Framework (menu, CH FramePro): concept design for pricing and showing the client. Link it to an estimate, take snapshots, and use the take-off metres in My workings.', '<b>New estimate layout</b> for General, Frame and truss and Itemised estimates: a cover with the main 3D view, the floor plan, more 3D views, then the specification, what\'s included and price, then terms.', 'A <b>Specification</b> card on estimates for stud, nog and truss centres and fixings.']],
     ['31', 'Dec 2026', ['<b>Itemised estimates</b> for anything that isn\'t a building (blank lengths, screws, drawings): Home, Itemised (CH Engineering, CHE number), or Battens, Estimates, + Itemised estimate (CH Industries, CHIB number). Lines with qty, unit and rate, headings, and + From Pricing.']],
     ['30', 'Dec 2026', ['Coils: move a scanned-out coil to the month before or after, from any month, open or closed (Coils, Monthly usage). Undo straight after, and a reminder to re-save that month\'s statements.', 'Wall measure sheet: openings now have their own sheet.']],
     ['29', 'Dec 2026', ['<b>Wall measure sheet</b> (CH Engineering): print one from Production any time, or from a job (More, Wall measure sheet). Blank fields print blank for filling in on site.']],

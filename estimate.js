@@ -122,6 +122,7 @@
     const est = st.get(id); if (!est) return;
     if (tab === 'preview') App.Docs.ensureImage(est).then(() => App.Docs.fill(document.getElementById('est-preview'), App.Docs.estimate(est)));
     if (tab === 'details' && est.image) App.Docs.ensureImage(est).then(u => { const i = document.getElementById('img-thumb'); if (i && u) i.src = u; });
+    if (tab === 'details' && est.design && App.FP) App.FP.fillThumbs(est);
     if (tab === 'workings') App.Est.mountSketch(est);
   };
 
@@ -511,6 +512,7 @@
   /* Steel you make is priced from the Pricing page: cost per metre, with the machine margin as its markup */
   const steelRateFor = key => { const p = App.Pricing && App.Pricing.get(key); return p ? App.round(p.cost, 4) : (S().pricing.rates[key] || ''); };
   const steelMkFor = key => { const p = App.Pricing && App.Pricing.markupFor(key); return p != null ? p : defP(); };
+  App.Est.steelRate = key => ({ rate: steelRateFor(key), mk: steelMkFor(key) });
   /* set the metres for one section and gauge (used by the Estimate helper) */
   App.Est.setSteel = (est, key, lm) => {
     const [size, gauge] = key.split('|'); let r = est.workings.steel.find(x => x.size === size && x.gauge === gauge);

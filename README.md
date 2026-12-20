@@ -1,6 +1,15 @@
 # CH Engineering Estimates
 
-## Latest update (version 31): itemised estimates
+## Latest update (version 32): CH FramePro and the new estimate layout
+
+1. **Upload all the files** (including framepro.html, fpro.js, estlayout.js and version.json) and commit.
+2. On an estimate, click **Design in CH FramePro**. Draw it, take snapshots on the 3D model, and it saves to the estimate.
+3. Back on the estimate, pick the **front cover** picture and up to 4 for the **3D views** page, and fill in the **Specification** card.
+4. **Use take-off in My workings** puts the metres into the workings.
+
+---
+
+## Earlier update (version 31): itemised estimates
 
 1. **Upload all the files** (including items.js and version.json) and commit.
 2. **Home > Itemised** for a CH Engineering itemised estimate, or **Battens > Estimates > + Itemised estimate** for CH Industries. Also in **+ New**.
