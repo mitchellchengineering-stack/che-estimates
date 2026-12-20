@@ -265,6 +265,8 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['30', 'Dec 2026', ['Coils: move a scanned-out coil to the month before or after, from any month, open or closed (Coils, Monthly usage). Undo straight after, and a reminder to re-save that month\'s statements.', 'Wall measure sheet: openings now have their own sheet.']],
+    ['29', 'Dec 2026', ['<b>Wall measure sheet</b> (CH Engineering): print one from Production any time, or from a job (More, Wall measure sheet). Blank fields print blank for filling in on site.']],
     ['28', 'Dec 2026', ['<b>Supply agreements</b> in Accounts, for CH Engineering and CH Industries: fill in the job details with a live preview, download or email, and upload the signed copy (scan, photo or PDF). Start one from a job: More, Supply agreement.']],
     ['27', 'Dec 2026', ['The app is now called <b>Framework</b>, with a new welcome screen and loading screen.', 'You stay signed in to Google: the sign-in renews itself in the background, when the computer wakes, and when you come back to the app.', '<b>Accounts</b> tab with CH Engineering and CH Industries account applications.', 'The CH Industries logo on everything batten-related.']],
     ['21', 'Nov 2026', ['<b>Deliveries</b> in the menu: the driver\'s day on a phone, with photos, the client signing on screen, and the signed docket emailed for you to send.', '<b>Compliance</b> tab on every job: PS1, mill certificates, NASH statement, detailing, signed dockets and warranty, bundled into one PDF.', '<b>Undo</b> after deleting or changing something.', '<b>+ New</b> button at the top of every page.', 'This What\'s new list and the How to guides.', 'Easier to use on a phone.']],

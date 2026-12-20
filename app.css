@@ -1439,3 +1439,5 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .pg.measure .wm-open th:nth-child(1) { width: 20% !important; } .pg.measure .wm-open th:nth-child(2) { width: 22% !important; } .pg.measure .wm-open th:nth-child(3), .pg.measure .wm-open th:nth-child(4), .pg.measure .wm-open th:nth-child(5) { width: 11%; } .pg.measure .wm-open th:nth-child(6) { width: 7%; }
 .pg.measure .wm-open td { height: 26px; } .pg.measure .wm-kinds { font-size: 9.5px; font-weight: 600; color: #8a939b; }
 .pg.measure .wm-table td { height: 24px; }
+
+.coil-move { display: inline-flex; gap: 6px; } .coil-move .btn { white-space: nowrap; }

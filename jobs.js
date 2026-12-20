@@ -177,7 +177,7 @@
     const days = App.Jobs.timelineDays(today);
     const views = `<div class="seg">${[['overview', 'Overview'], ['board', 'Board only'], ['timeline', 'Timeline only'], ['completed', 'Completed jobs']].map(([k, l]) => `<label><input type="radio" name="pv" value="${k}" data-act-change="prodView" ${v === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
     const head = `<div class="page-head"><div><p class="sub" style="margin:0 0 6px">Week of ${App.fmtDate(wk, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Production</h1></div>
-      <div class="head-actions">${views}<details class="menu"><summary class="btn primary">Print or PDF</summary><div class="menu-pop"><button data-act="prodPrint" data-k="plan">This week's plan (timeline and board)</button><button data-act="prodPrint" data-k="timeline">Timeline only</button><button data-act="prodPrint" data-k="board">Job board only</button></div></details></div></div>`;
+      <div class="head-actions">${views}<button class="btn" data-act="wallMs">Wall measure sheet</button><details class="menu"><summary class="btn primary">Print or PDF</summary><div class="menu-pop"><button data-act="prodPrint" data-k="plan">This week's plan (timeline and board)</button><button data-act="prodPrint" data-k="timeline">Timeline only</button><button data-act="prodPrint" data-k="board">Job board only</button></div></details></div></div>`;
     const timeline = `<section class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">This week and next</h3><div class="legend" style="margin:0"><span><i style="background:#c4cacf"></i>Detailing</span><span><i style="background:#e8890c"></i>Manufacture</span><span><i style="background:var(--blue);border-radius:6px"></i>Delivery</span></div></div><div class="table-scroll" style="margin-top:12px">${App.Jobs.timelineHtml(days, App.Jobs.timelineRows(days))}</div></section>`;
     const board = `<section><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Job board</h3><span class="hint">Drag a card to move it along. A red outline means it needs a look.</span></div>${App.Jobs.boardHtml()}</section>`;
     if (v === 'board') return head + board;
@@ -331,7 +331,7 @@
     return `<div class="page-head"><div><div class="crumbs"><a href="#/production">Production</a></div>
       <h1>${e(st.displayNumber(est))} <span class="pill stage">${e(App.stageLabel(est.job.stage))}</span></h1>
       <p class="sub">${e(est.client.company || est.client.name)}, ${e(est.heading)}${est.siteAddress ? ', ' + e(est.siteAddress) : ''}</p></div>
-      <div class="head-actions"><details class="menu"><summary class="btn" aria-label="More actions">More</summary><div class="menu-pop"><a href="#/e/${est.id}">Open the estimate</a><button data-act="saFromJob">Supply agreement</button><button data-act="jobDelete" class="danger-text">Delete this job</button></div></details></div></div>
+      <div class="head-actions"><details class="menu"><summary class="btn" aria-label="More actions">More</summary><div class="menu-pop"><a href="#/e/${est.id}">Open the estimate</a><button data-act="wallMsJob">Wall measure sheet</button><button data-act="saFromJob">Supply agreement</button><button data-act="jobDelete" class="danger-text">Delete this job</button></div></details></div></div>
       <div class="tabs">${tabs.map(([k, l]) => `<a href="#/job/${est.id}/${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>
       <div class="tab-body">${body(est)}</div>`;
   };

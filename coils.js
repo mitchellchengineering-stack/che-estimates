@@ -398,8 +398,10 @@
       const cell = (n, w) => n ? `${kg(w)} <span class="hint">(${n} coil${n === 1 ? '' : 's'})</span>` : '<span class="hint">none</span>';
       return rows.length ? `<table class="wtable"><thead><tr><th>Size</th><th class="r">Used, to invoice</th><th class="r">${isCurrent ? 'In stock now' : 'In stock at month end'}</th></tr></thead><tbody>${rows.map(x => `<tr><td><b>${x.width} × ${bmt(x.thickness)}</b></td><td class="r">${cell(x.usedN, x.usedKg)}</td><td class="r">${cell(x.stockN, x.stockKg)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">No consignment coils this month.</p>';
     };
-    const moveBtn = c => c.countsIn ? `<button class="btn small" data-act="coilMonth" data-key="${e(c.key)}" data-push="">Move back</button>` : isCurrent ? `<button class="btn small" data-act="coilMonth" data-key="${e(c.key)}" data-push="1">Push to next month</button>` : '';
+    /* move a coil to the month before or after, whether this month is open or closed */
+    const moveBtn = c => `<span class="coil-move"><button class="btn small" data-act="coilMonth" data-key="${e(c.key)}" data-d="-1" title="Count it in ${e(C.monthLabel(C.addMonth(r.month, -1)))}">← ${e(C.monthShort(C.addMonth(r.month, -1)))}</button><button class="btn small" data-act="coilMonth" data-key="${e(c.key)}" data-d="1" title="Count it in ${e(C.monthLabel(C.addMonth(r.month, 1)))}">${e(C.monthShort(C.addMonth(r.month, 1)))} →</button></span>${c.countsIn ? `<div class="hint">Moved here. Scanned out in ${e(C.monthShort(String(c.scannedOutAt).slice(0, 7)))}</div>` : ''}`;
     return `<div class="row" style="flex-wrap:wrap;margin-bottom:14px"><select data-act-change="coilMonthSel" style="width:auto">${S.months.map(m => App.opt(m.key, m.label, r.month)).join('')}</select><button class="btn dark" data-act="coilPdf" data-type="usage">Usage PDF</button></div>
+      ${!isCurrent && C.stale().includes(r.month) && r.files.length ? `<div class="banner warn dismissable"><span>Coils have moved in or out of ${e(r.label)} since its statements were saved. <button class="btn small primary" data-act="coilPdfAll">Re-save the statements with the new numbers</button></span>${App.Dismiss.x('coilstale-' + r.month + '-' + C.stale().length)}</div>` : ''}
       ${!isCurrent && r.files.some(f => !/Estimates app/.test(f.trigger || '')) && !App.Dismiss.is('coilpdf-' + r.month) ? `<div class="banner dismissable"><span>The PDFs saved for ${e(r.label)} are the old style, without the watermark. <button class="btn small primary" data-act="coilPdfAll">Replace them with the new-style PDFs</button></span>${App.Dismiss.x('coilpdf-' + r.month)}</div>` : ''}
       ${isCurrent ? '<p class="hint">This month is still running. Plain PDFs save to Drive automatically at 5pm on the last working day. Open this page after that and you can swap them for the watermarked versions in one click.</p>' : ''}
       <div class="statcards" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px"><div class="statcard dark"><p class="l">Coils used</p><p class="v">${r.used.length}</p></div><div class="statcard"><p class="l">Total weight</p><p class="v">${kg(r.usedKg)}</p></div></div>
@@ -409,10 +411,23 @@
       <section class="card"><h3>Saved in Google Drive</h3>${r.files.length ? `<ul class="activity">${r.files.slice().reverse().map(f => `<li><a href="${e(f.url)}" target="_blank" rel="noopener">${e(f.name)}</a> <span class="hint">${App.fmtStamp(f.created)}</span></li>`).join('')}</ul>` : '<p class="hint">No PDFs saved for this month yet.</p>'}</section>`;
   };
   A.coilMonthSel = el => { C.S.reportMonth = el.value; C.S.report = null; App.refresh(); C.loadMonthly(); };
+  C.addMonth = (mk, n) => { const [y, m] = mk.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  C.monthLabel = mk => new Date(mk + '-15').toLocaleDateString('en-NZ', { month: 'long', year: 'numeric' });
+  C.monthShort = mk => new Date(mk + '-15').toLocaleDateString('en-NZ', { month: 'short' });
+  /* months whose saved statements are out of date because a coil moved in or out after they were saved */
+  C.stale = () => { try { return JSON.parse(localStorage.getItem('che-coil-stale') || '[]'); } catch (er) { return []; } };
+  C.markStale = (...mks) => { try { localStorage.setItem('che-coil-stale', JSON.stringify([...new Set(C.stale().concat(mks))])); } catch (er) { /* fine */ } };
+  C.clearStale = mk => { try { localStorage.setItem('che-coil-stale', JSON.stringify(C.stale().filter(x => x !== mk))); } catch (er) { /* fine */ } };
   A.coilMonth = async el => {
-    const push = !!el.dataset.push; const c = C.S.report.used.find(x => x.key === el.dataset.key);
-    if (!(await App.confirm(push ? `Push coil ${c.coilId} to next month?` : `Move coil ${c.coilId} back?`, push ? 'It keeps its real scan-out date, but counts in next month\'s usage and statement instead.' : 'It goes back to counting in the month it was actually scanned out.', push ? 'Push to next month' : 'Move back'))) return;
-    try { const upd = await C.api('setCountsIn', { key: c.key, push }); C.upsert(upd); C.S.months = null; C.S.report = null; App.refresh(); C.loadMonthly(); } catch (er) { App.toast(er.message, 'err'); }
+    const d = Number(el.dataset.d); const c = C.S.report.used.find(x => x.key === el.dataset.key); const from = C.S.report.month; const to = C.addMonth(from, d);
+    const closed = from !== C.S.month || to < C.S.month;
+    if (!(await App.confirm(`Move coil ${c.coilId} to ${C.monthLabel(to)}?`, `It keeps its real scan-out date, but counts in ${C.monthLabel(to)}'s usage and statement instead of ${C.monthLabel(from)}'s.${closed ? ' If those statements are already saved, you can re-save them afterwards with the new numbers.' : ''}`, `Move to ${C.monthShort(to)}`))) return;
+    try {
+      const upd = await C.api('setCountsIn', { key: c.key, month: to }); C.upsert(upd);
+      if (from < C.S.month) C.markStale(from); if (to < C.S.month) C.markStale(to);
+      C.S.months = null; C.S.report = null; App.refresh(); C.loadMonthly(); App.toast(`${c.coilId} now counts in ${C.monthLabel(to)}`);
+      App.undo(`${c.coilId} moved to ${C.monthShort(to)}`, () => { C.api('setCountsIn', { key: c.key, month: from }).then(u => { C.upsert(u); C.S.months = null; C.S.report = null; App.refresh(); C.loadMonthly(); }); });
+    } catch (er) { App.toast(/Unknown action|month/i.test(er.message) ? 'The coil script needs updating to move coils between any months (see the README: Code-coils.gs).' : er.message, 'err', 7000); }
   };
   A.coilPdf = el => {
     const r = C.S.report; const type = el.dataset.type;
@@ -426,7 +441,7 @@
     try {
       await C.saveToDrive(C.usageSpec(r), 'usage', '');
       for (const b of r.consignment) await C.saveToDrive(C.consSpec(r, b), 'consignment', b.supplier);
-      App.toast('New-style PDFs saved to Drive'); C.S.report = null; C.loadMonthly();
+      App.toast('New-style PDFs saved to Drive'); C.clearStale(C.S.reportMonth); C.S.report = null; C.loadMonthly();
     } catch (er) { App.toast(er.message, 'err', 6000); el.disabled = false; el.textContent = 'Replace them with the new-style PDFs'; }
   };
 
@@ -517,3 +532,4 @@
     });
   };
 })();
+

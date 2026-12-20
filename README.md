@@ -1,6 +1,21 @@
 # CH Engineering Estimates
 
-## Latest update (version 28): supply agreements
+## Latest update (version 30): move coils between any months
+
+1. **Upload all the files** (including version.json) and commit.
+2. **Update the coil script:** open the Coil Register sheet > Extensions > Apps Script, replace the code with **Code-coils.gs**, Save, then Deploy > Manage deployments > pencil > New version > Deploy.
+3. **Coils > Monthly usage:** pick any month, then use the ← and → buttons next to a coil.
+
+---
+
+## Earlier update (version 29): wall measure sheet
+
+1. **Upload all the files** (including wallms.js and version.json) and commit.
+2. **Production > Wall measure sheet** (any time), or on a job **More > Wall measure sheet**.
+
+---
+
+## Earlier update (version 28): supply agreements
 
 1. **Upload all the files** (including supply.js and version.json) and commit.
 2. **Accounts > Supply agreements:** start a CH Engineering or CH Industries agreement, or from a job (More, Supply agreement).
