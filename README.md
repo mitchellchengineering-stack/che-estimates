@@ -1,6 +1,13 @@
 # CH Engineering Estimates
 
-## Latest update (version 30): move coils between any months
+## Latest update (version 31): itemised estimates
+
+1. **Upload all the files** (including items.js and version.json) and commit.
+2. **Home > Itemised** for a CH Engineering itemised estimate, or **Battens > Estimates > + Itemised estimate** for CH Industries. Also in **+ New**.
+
+---
+
+## Earlier update (version 30): move coils between any months
 
 1. **Upload all the files** (including version.json) and commit.
 2. **Update the coil script:** open the Coil Register sheet > Extensions > Apps Script, replace the code with **Code-coils.gs**, Save, then Deploy > Manage deployments > pencil > New version > Deploy.

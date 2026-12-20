@@ -47,7 +47,7 @@
       ${App.state.practice ? '<a class="practice-flag" href="#/settings/estimates">Practice mode is on: TEST numbers, kept out of the stats</a>' : ''}
       <div class="top-right">
         <details class="menu new-menu"><summary class="btn small primary" aria-label="Create something new">+ New</summary><div class="menu-pop">
-          <a href="#/new/general">General estimate</a><a href="#/new/ft">Frame and truss estimate</a><button data-act="batNew">Batten estimate</button>
+          <a href="#/new/general">General estimate</a><a href="#/new/ft">Frame and truss estimate</a><a href="#/new/items">Itemised estimate (CH Engineering)</a><button data-act="batNew">Batten estimate</button><button data-act="batNewItems">Itemised estimate (CH Industries)</button>
           <button data-act="mfAdd">Follow-up reminder</button>${App.cur && App.cur.job && App.route().name === 'job' ? '<button data-act="fxEdit">Extra on this job</button>' : ''}
           <button data-act="newGo" data-h="#/safety/incidents" data-a="incNew">Incident or near miss</button><a href="#/clients">Client</a><a href="#/battens/clients">Batten client</a></div></details>
         ${App.state.needsReconnect ? '<button class="btn small primary" data-act="reconnect">Reconnect Google</button>' : ''}
@@ -99,7 +99,8 @@
     const y = window.scrollY;
     let html = '', mount = null;
     if (r.name === 'new') {
-      const est = st.newEstimate(r.a === 'ft' ? 'ft' : 'general', !!App.state.practice);
+      const est = st.newEstimate(r.a === 'ft' ? 'ft' : r.a === 'items' ? 'items' : 'general', !!App.state.practice);
+      if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
     const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b] }[r.name] || ['home'];
@@ -230,6 +231,7 @@
       <div class="hero-choices">
         <a class="choice" href="#/new/general"><span class="ct"><b>General</b><span class="arrow" aria-hidden="true">→</span></span><span>Garages, sheds, cabins</span></a>
         <a class="choice dark" href="#/new/ft"><span class="ct"><b>Full frame and truss</b><span class="arrow" aria-hidden="true">→</span></span><span>Houses and bigger jobs</span></a>
+        <a class="choice" href="#/new/items"><span class="ct"><b>Itemised</b><span class="arrow" aria-hidden="true">→</span></span><span>Anything else: lengths, screws, drawings</span></a>
       </div>
       ${templates.length ? `<label class="fld inline tpl-pick"><span>Or start from a template</span><select data-act-change="startTemplate"><option value="">Choose a template…</option>${templates.map(t => `<option value="${e(t.id)}">${e(t.name)} (${t.type === 'ft' ? 'F&T' : 'General'})</option>`).join('')}</select></label>` : ''}
     </section>
@@ -265,6 +267,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['31', 'Dec 2026', ['<b>Itemised estimates</b> for anything that isn\'t a building (blank lengths, screws, drawings): Home, Itemised (CH Engineering, CHE number), or Battens, Estimates, + Itemised estimate (CH Industries, CHIB number). Lines with qty, unit and rate, headings, and + From Pricing.']],
     ['30', 'Dec 2026', ['Coils: move a scanned-out coil to the month before or after, from any month, open or closed (Coils, Monthly usage). Undo straight after, and a reminder to re-save that month\'s statements.', 'Wall measure sheet: openings now have their own sheet.']],
     ['29', 'Dec 2026', ['<b>Wall measure sheet</b> (CH Engineering): print one from Production any time, or from a job (More, Wall measure sheet). Blank fields print blank for filling in on site.']],
     ['28', 'Dec 2026', ['<b>Supply agreements</b> in Accounts, for CH Engineering and CH Industries: fill in the job details with a live preview, download or email, and upload the signed copy (scan, photo or PDF). Start one from a job: More, Supply agreement.']],

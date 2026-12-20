@@ -1441,3 +1441,18 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .pg.measure .wm-table td { height: 24px; }
 
 .coil-move { display: inline-flex; gap: 6px; } .coil-move .btn { white-space: nowrap; }
+
+/* ================= Itemised estimates ================= */
+.it-table { width: 100%; border-collapse: collapse; } .it-table th { text-align: left; font-size: .78rem; color: var(--ink-3); padding: 4px 4px 6px; }
+.it-table td { padding: 3px 4px; vertical-align: middle; } .it-table input { height: 38px; } .it-table input.r { text-align: right; }
+.it-table td:nth-child(2) { width: 80px; } .it-table td:nth-child(3) { width: 96px; } .it-table td:nth-child(4) { width: 120px; } .it-table .it-tot { width: 110px; font-weight: 700; }
+.it-table tr.it-head input { font-weight: 800; background: var(--soft); }
+.it-sum { text-align: right; margin: 10px 0 0; } .it-sum b { font-size: 1.15rem; margin-left: 8px; }
+.it-edit { border: 0; padding: 0; margin: 0; min-width: 0; }
+.it-pick { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; } .it-pick .btn { justify-content: space-between; width: 100%; }
+.pg .it-pdf { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pg .it-pdf th { background: #15171a; color: #fff; text-align: left; padding: 8px 10px; font-size: 11.5px; } .pg .it-pdf th.r { text-align: right; }
+.pg .it-pdf td { padding: 8px 10px; border-bottom: 1px solid #e3e6e8; } .pg .it-pdf td.r { text-align: right; }
+.pg .it-pdf tr.h td { background: #f5f6f4; font-weight: 800; font-size: 12px; border-bottom: 0; padding-top: 10px; }
+.pg .price .gstl { display: flex; justify-content: space-between; gap: 16px; font-size: 12.5px; color: #c9ced3; padding-top: 3px; } .pg .price .gstl b { color: #fff; }
+.pg .price .gstl.first { border-top: 1px solid #2c3136; margin-top: 6px; padding-top: 7px; }

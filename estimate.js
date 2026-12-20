@@ -99,14 +99,14 @@
     if (!est) return `<div class="empty"><h2>That estimate doesn't exist</h2><a class="btn" href="#/tracker">Go to the tracker</a></div>`;
     App.cur = est; App.state.estTab = tab;
     const locked = App.Est.locked(est);
-    const tabs = [['details', 'Estimate'], ['workings', 'My workings'], ['preview', 'Preview'], ['activity', 'Notes and history']];
+    const tabs = est.type === 'items' ? [['details', 'Estimate'], ['preview', 'Preview'], ['activity', 'Notes and history']] : [['details', 'Estimate'], ['workings', 'My workings'], ['preview', 'Preview'], ['activity', 'Notes and history']];
     const dup = App.Est.duplicates(est);
     const statusLabel = App.STATUSES.find(s => s.value === est.status).label;
     return `
     <div class="crumbs"><a href="#/tracker">← Estimate tracker</a>${est.job ? ` &#160; <a href="#/job/${est.id}">Job page →</a>` : ''}</div>
     <div class="page-head">
       <div>
-        <div class="head-chips"><span class="pill ${est.status}">${statusLabel}</span><span class="pill type">${est.type === 'ft' ? 'Full frame and truss' : 'General'}</span>${est.practice ? '<span class="pill practice">Practice</span>' : ''}</div>
+        <div class="head-chips"><span class="pill ${est.status}">${statusLabel}</span><span class="pill type">${est.type === 'ft' ? 'Full frame and truss' : est.type === 'items' ? 'Itemised' : 'General'}</span>${est.practice ? '<span class="pill practice">Practice</span>' : ''}</div>
         <h1 class="est-num">${e(st.displayNumber(est))}</h1>
         <p class="sub">${est.client.name || est.client.company ? e(est.client.company || est.client.name) : 'New estimate'}${est.heading ? ', ' + e(est.heading) : ''}</p>
       </div>
@@ -143,7 +143,7 @@
       <button data-act="estDownload">Download PDF</button>
       <button data-act="estPrint">Print</button>
       <button data-act="estDuplicate">Duplicate</button>
-      <button data-act="estConvert">Copy as ${est.type === 'ft' ? 'General' : 'Full F&amp;T'} estimate</button>
+      ${est.type === 'items' ? '' : `<button data-act="estConvert">Copy as ${est.type === 'ft' ? 'General' : 'Full F&amp;T'} estimate</button>`}
       <button data-act="estTemplate">Save as template</button>
       ${['draft', 'sent'].includes(est.status) ? '<button data-act="estCancel">Cancel this estimate</button>' : ''}
       <button data-act="estArchive">${est.archived ? 'Unarchive' : 'Archive'}</button>
@@ -171,6 +171,7 @@
   App.Est.detailsTab = (est, locked) => {
     const s = S();
     const users = s.users.map(u => u.name);
+    if (est.type === 'items' && App.Items) return App.Items.estDetails(est, locked);
     const ft = est.ft; const b = est.building;
     const main = `<fieldset ${locked ? 'disabled' : ''}>
     <section class="card">
@@ -649,7 +650,7 @@
       const accts = m.querySelector('#acc-accts') && m.querySelector('#acc-accts').checked;
       ok.disabled = true;
       est.status = 'accepted'; est.acceptedAt = m.querySelector('#acc-date').value || App.today(); est.clientPo = ref;
-      est.job = est.job || App.Est.newJob(); est.job.acceptedAt = est.acceptedAt;
+      if (est.type !== 'items' || est.toProduction !== false) { est.job = est.job || App.Est.newJob(); est.job.acceptedAt = est.acceptedAt; }
       Object.assign(est.job.deposit, { amount: App.round(d.amount, 2), pct: App.round(d.pct, 2), mode: d.mode, notRequired: d.mode === 'none' });
       if (est.workings.framecad && !est.job.frames.length) est.job.frames = App.clone(est.workings.framecad.frames);
       st.upsertCustomer(est); st.log(est, `Accepted. Client PO/reference: ${ref}. ${d.mode === 'none' ? 'No deposit.' : `Deposit ${App.money(d.amount)} (${App.round(d.pct, 1)}%).`}`); st.touch(est); st.save();

@@ -36,7 +36,7 @@
           if (est.onlineAccept && est.onlineAccept.at === r.at) return;
           if (est.status === 'accepted') return;
           est.status = 'accepted'; est.acceptedAt = App.iso(new Date(r.at)); est.clientPo = r.po || est.clientPo;
-          est.job = est.job || App.Est.newJob(); est.job.acceptedAt = est.acceptedAt;
+          if (est.type !== 'items' || est.toProduction !== false) { est.job = est.job || App.Est.newJob(); est.job.acceptedAt = est.acceptedAt; }
           const t = st.totals(est); Object.assign(est.job.deposit, { amount: App.round(t.deposit, 2), pct: S().estimate.depositPct, mode: 'pct' });
           if (est.workings.framecad && !est.job.frames.length) est.job.frames = App.clone(est.workings.framecad.frames);
           est.onlineAccept = { name: r.name, po: r.po, at: r.at, ack: false };

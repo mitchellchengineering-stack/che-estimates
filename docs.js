@@ -114,6 +114,7 @@ App.Docs = {
   },
 
   estimate(est) {
+    if (est.type === 'items' && App.Items) return App.Items.estSpec(est);
     const s = App.store.s(); const st = App.store; const num = st.displayNumber(est);
     const who = est.client.company || est.client.name;
     const meta = [['Date', App.fmtLong(est.date)], ['Valid until', App.fmtLong(est.expiry)], ['Prepared by', est.preparedBy]];

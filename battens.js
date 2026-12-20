@@ -31,6 +31,7 @@
     save(x) { x.updatedAt = Date.now(); st.touch(x); st.save(); },
     /* price from the rates in Settings, unless you've typed your own */
     calc(x) {
+      if (x.kind === 'items' && App.Items) { const sub = App.Items.subtotal(x.items); const total = x.priceManual ? App.num(x.price) : sub; return { lines: sub ? [['Items', sub]] : [], calc: sub, total, gst: total * 0.15, incl: total * 1.15 }; }
       const r = cfg().rates || {}; const a = App.num(x.houseArea); const lines = [];
       if (a) lines.push([`Battens, ${fmt(a)} m² at ${x.centres} crs${x.install ? '' : ' (supply only)'}`, a * App.num(x.centres === 400 ? r.r400 : r.r600) * (x.install ? 1 : (App.num(r.supplyOnlyPct) || 100) / 100)]);
       if (x.acoustic && a) lines.push(['Acoustic clips', a * App.num(r.acousticPerM2)]);
@@ -82,7 +83,7 @@
     if (a === 'e' && b) return B.editView(b);
     if (a === 'job' && b) return B.jobView(b);
     if (a === 'mf' && b) return B.mfView(b);
-    if (a === 'estimates') return head('estimates') + B.trackerView();
+    if (a === 'estimates') return head('estimates', '<button class="btn" data-act="batNewItems">+ Itemised estimate</button>') + B.trackerView();
     if (a === 'jobs') return head('jobs') + B.jobsView();
     if (a === 'machine') return head('machine') + B.machineList();
     if (a === 'clients') return head('clients', '<button class="btn" data-act="bcEdit">+ Add a batten client</button>') + B.clientsView();
@@ -129,11 +130,29 @@
   A.batSearch = App.debounce(el => { App.state.batQ.s = el.value; App.refresh(); const i = document.getElementById('bat-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 200);
   A.batStatus = el => { App.state.batQ.status = el.value; App.refresh(); };
   A.batNew = () => { const x = B.create(); location.hash = `#/battens/e/${x.id}`; };
+  /* an itemised CH Industries estimate: just lines, no house area or batten options */
+  A.batNewItems = () => { const x = B.create({ kind: 'items', items: [{ desc: '', qty: 1, unit: 'each', rate: '' }], toProduction: true, install: false, perimeter: false, delivery: false }); location.hash = `#/battens/e/${x.id}`; };
 
   /* ---------- estimate editor ---------- */
+  B.itemsView = x => {
+    const p = B.calc(x); const locked = x.status === 'accepted'; const bcl = B.clients();
+    const f = (l, k, attrs = '') => App.field(l, `<input data-bk="${k}" value="${e(x[k] ?? '')}" ${attrs} data-act-change="batSet">`);
+    const fc = (l, k, attrs = '') => App.field(l, `<input data-bk="client.${k}" value="${e(x.client[k] || '')}" ${attrs} data-act-change="batSet">`);
+    return `<div class="page-head"><div><p class="crumbs"><a href="#/battens/estimates">Battens</a></p><img src="logo-industries.png" alt="CH Industries, building materials" class="ind-logo"><h1>${e(x.number)} ${tag(x.status)}</h1><p class="sub">Itemised estimate${B.who(x) ? ', ' + e(B.who(x)) : ''}</p></div>
+      <div class="head-actions"><button class="btn" data-act="batPdf">Preview</button>${x.status === 'accepted' ? (x.job ? `<a class="btn dark" href="#/battens/job/${x.id}">Open job</a>` : '') : `<button class="btn primary" data-act="batEmail">Email estimate</button>`}
+      <details class="menu"><summary class="btn" aria-label="More actions">More</summary><div class="menu-pop">${x.status !== 'sent' && x.status !== 'accepted' ? '<button data-act="batMark" data-s="sent">Mark as sent</button>' : ''}${x.status !== 'accepted' ? '<button data-act="batMark" data-s="accepted">Mark accepted</button>' : ''}${['draft', 'sent'].includes(x.status) ? '<button data-act="batMark" data-s="rejected">Mark lost</button>' : ''}<button data-act="batDup">Duplicate</button><button data-act="batDel" class="danger-text">Delete</button></div></details></div></div>
+    <div class="bat-cols"><div class="bat-main"><fieldset class="bat-edit" ${locked ? 'disabled' : ''}>
+      <section class="card"><h3>Client and job</h3>${bcl.length ? App.field('Client', `<select data-act-change="batClient"><option value="">One-off client (type below)</option>${bcl.map(c => App.opt(c.id, B.cLabel(c), x.clientId)).join('')}</select>`) : ''}
+        <div class="grid2">${fc('Company', 'company')}${fc('Contact name', 'name')}${fc('Email', 'email', 'type="email"')}${fc('Phone', 'phone', 'type="tel"')}${f('What it\'s for', 'lot', 'placeholder="e.g. Battens and clips, supply only"')}${f('Site (optional)', 'address')}</div></section></fieldset>
+      <section class="card"><h3>Items</h3>${App.Items.editor(x, locked)}</section>
+      <fieldset class="bat-edit" ${locked ? 'disabled' : ''}><section class="card"><h3>Notes on the estimate</h3><textarea data-bk="notes" rows="3" data-act-change="batSet">${e(x.notes || '')}</textarea>
+        <label class="check" style="margin-top:10px"><input type="checkbox" data-bk="toProduction" ${x.toProduction !== false ? 'checked' : ''} data-act-change="batSet"> Becomes a batten job when accepted</label></section></fieldset></div>
+    <aside class="bat-side"><section class="bat-price"><p class="k">${e(x.number)} · Itemised</p><p class="l">Total excl GST</p><p class="v">${App.money(p.total)}</p><div class="r"><span>GST 15%</span><b>${App.money(p.gst)}</b></div><div class="r"><span>Total incl GST</span><b>${App.money(p.incl)}</b></div></section></aside></div>`;
+  };
   B.editView = id => {
     const x = B.get(id); if (!x || x.deleted) return '<div class="empty"><h2>Batten estimate not found</h2><a class="btn" href="#/battens/estimates">Back</a></div>';
-    App.state.batCur = x; const p = B.calc(x); const m = B.materials(x); const locked = x.status === 'accepted';
+    App.state.batCur = x; if (x.kind === 'items') return B.itemsView(x);
+    const p = B.calc(x); const m = B.materials(x); const locked = x.status === 'accepted';
     const f = (l, k, attrs = '') => App.field(l, `<input data-bk="${k}" value="${e(x[k] ?? '')}" ${attrs} data-act-change="batSet">`);
     const fc = (l, k, attrs = '') => App.field(l, `<input data-bk="client.${k}" value="${e(x.client[k] || '')}" ${attrs} data-act-change="batSet">`);
     const tick = (k, l, sub) => `<label class="bat-tick ${x[k] ? 'on' : ''}"><input type="checkbox" data-bk="${k}" ${x[k] ? 'checked' : ''} data-act-change="batSet"><span><b>${l}</b>${sub ? `<em>${sub}</em>` : ''}</span></label>`;
@@ -169,7 +188,8 @@
   A.batClient = el => { const x = cur(); const c = (st.data.customers || []).find(z => z.id === el.value); if (!c) { x.clientId = ''; B.save(x); return; } x.clientId = c.id; Object.assign(x.client, { name: c.name || '', company: c.company || '', email: c.email || '', phone: c.phone || '' }); B.save(x); App.refresh(); };
   A.batMark = async el => {
     const x = cur(); const s2 = el.dataset.s;
-    if (s2 === 'accepted') { x.acceptedAt = App.today(); x.job = x.job || { stage: 'accepted', plans: [], machine: { rows: [], frameset: x.address || B.name(x) }, rooms: 30 }; }
+    if (s2 === 'accepted' && x.kind === 'items' && x.toProduction === false) { x.acceptedAt = App.today(); }
+    else if (s2 === 'accepted') { x.acceptedAt = App.today(); x.job = x.job || { stage: 'accepted', plans: [], machine: { rows: [], frameset: x.address || B.name(x) }, rooms: 30 }; }
     if (s2 === 'sent' && !x.sentDate) x.sentDate = App.today();
     x.status = s2; B.log(x, `Marked ${STATUS[s2][0].toLowerCase()}`); B.save(x);
     if (s2 === 'accepted') { location.hash = `#/battens/job/${x.id}`; App.toast(`${x.number} accepted. It's now a batten job.`); } else App.refresh();
@@ -223,7 +243,18 @@
   A.bcNewEst = el => { const c = (st.data.customers || []).find(z => z.id === el.dataset.id); const x = B.create({ clientId: c.id, client: { name: c.name || '', company: c.company || '', email: c.email || '', phone: c.phone || '' } }); location.hash = `#/battens/e/${x.id}`; };
 
   /* ---------- the estimate PDF ---------- */
+  B.itemsSpec = x => {
+    const D = App.Docs; const p = B.calc(x); const c = cfg();
+    const card = (l, v) => `<div class="card"><p class="l">${e(l)}</p><p class="v">${e(v || '')}</p></div>`;
+    const flow = [D.blk(`<div class="cards3">${card('Client', B.who(x))}${card('Job', x.lot)}${card('Site', x.address)}</div>`), D.blk(`${D.h2('Items')}${App.Items.table(x.items)}`)];
+    if (x.notes) flow.push(D.blk(`<div class="note"><p class="t">Notes</p><p>${App.textToHtml(x.notes)}</p></div>`));
+    const price = `<div class="price"><p class="lbl">Total excl GST</p><p class="big">${App.money(p.total)}</p><div class="gstl first"><span>GST 15%</span><b>${App.money(p.gst)}</b></div><div class="gstl"><span>Total incl GST</span><b>${App.money(p.incl)}</b></div></div>`;
+    const tcs = (c.tcs || []).filter(t => t.t || t.d);
+    const after = tcs.length ? [`<section class="blk tcs"><h1 class="h1" data-title="Terms and conditions">Terms and conditions</h1><ol data-items>${tcs.map(t => `<li>${t.t ? `<b>${e(t.t)}.</b> ` : ''}${e(t.d || '')}</li>`).join('')}</ol></section>`] : [];
+    return D.brand({ itemised: true, head: D.fullHead('Estimate', x.number, [['Date', App.fmtLong(x.date)], ['Valid until', App.fmtLong(x.expiry)], ['Prepared by', x.createdBy || st.me().name]]), run: D.runHead(x.number, [x.lot, B.who(x)].filter(Boolean).join(', ')), foot: D.footFull(true, true), flow, bottom: `<div class="bottom"><div class="left"><p class="nl">${e(S().estimate.notListed)}</p></div>${price}</div>`, after, number: x.number }, 'logo-industries.png');
+  };
   B.spec = (x, opts = {}) => {
+    if (x.kind === 'items') return B.itemsSpec(x);
     const D = App.Docs; const p = B.calc(x); const c = cfg();
     const extras = opts.withExtras ? (x.job && x.job.extras || []).filter(z => z.desc || App.num(z.amount)) : [];
     const exTot = extras.reduce((s2, z) => s2 + App.num(z.amount), 0);
@@ -252,8 +283,8 @@
     let extra = []; try { const blob = await App.Docs.toPdf(B.spec(x)); extra = [{ name: `${x.number} - ${B.name(x)} Ceiling Battens.pdf`, mime: 'application/pdf', base64: await App.blobToBase64(blob) }]; } catch (er) { return App.toast('Couldn\'t make the PDF: ' + er.message, 'err'); }
     const first = (x.client.name || '').split(' ')[0] || 'there';
     const acceptLink = App.Accept && App.Accept.battenLink ? App.Accept.battenLink(x) : '';
-    App.mail.compose({ title: `Email ${x.number}`, to: x.client.email, subject: `Estimate ${x.number}: ceiling battens, ${B.name(x)}`, extra, kind: 'batten', trackId: 'bt:' + x.id, buttonLink: acceptLink, buttonLabel: 'Accept this estimate',
-      body: `Hi ${first},\n\nPlease find attached our estimate ${x.number} to supply and install ceiling battens at ${B.name(x)}.\n\nThe pricing is held until ${App.fmtLong(x.expiry)}. Let me know if you have any questions, or if you'd like to go ahead.\n\nCheers,`,
+    App.mail.compose({ title: `Email ${x.number}`, to: x.client.email, subject: x.kind === 'items' ? `Estimate ${x.number}${x.lot ? ': ' + x.lot : ''}` : `Estimate ${x.number}: ceiling battens, ${B.name(x)}`, extra, kind: 'batten', trackId: 'bt:' + x.id, buttonLink: acceptLink, buttonLabel: 'Accept this estimate',
+      body: x.kind === 'items' ? `Hi ${first},\n\nPlease find attached our estimate ${x.number}${x.lot ? ' for ' + x.lot : ''}.\n\nThe pricing is held until ${App.fmtLong(x.expiry)}. Let me know if you have any questions, or if you'd like to go ahead.\n\nCheers,` : `Hi ${first},\n\nPlease find attached our estimate ${x.number} to supply and install ceiling battens at ${B.name(x)}.\n\nThe pricing is held until ${App.fmtLong(x.expiry)}. Let me know if you have any questions, or if you'd like to go ahead.\n\nCheers,`,
       onSent: () => { if (x.status === 'draft') { x.status = 'sent'; x.sentDate = App.today(); } const f = cfg().followup || {}; if (f.on !== false && !x.fu) x.fu = { n: 0, next: App.addDays(App.today(), App.num(f.days1) || 7) }; B.log(x, 'Emailed to ' + x.client.email); B.save(x); App.refresh(); } });
   };
   /* ---------- follow-ups for batten estimates (drafted for you, never sent without you) ---------- */

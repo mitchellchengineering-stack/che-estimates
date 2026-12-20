@@ -65,7 +65,7 @@
     <div class="filters">
       <input type="search" id="trk-search" placeholder="Search by number, client, email or address" value="${e(q.search)}" data-act-input="trkSearch">
       <select data-act-change="trkFilter" data-k="status"><option value="">Any status</option>${App.opts(App.STATUSES, q.status)}</select>
-      <select data-act-change="trkFilter" data-k="type"><option value="">Both types</option>${App.opts([{ value: 'general', label: 'General' }, { value: 'ft', label: 'Full F&T' }], q.type)}</select>
+      <select data-act-change="trkFilter" data-k="type"><option value="">Both types</option>${App.opts([{ value: 'general', label: 'General' }, { value: 'ft', label: 'Full F&T' }, { value: 'items', label: 'Itemised' }], q.type)}</select>
       <select data-act-change="trkFilter" data-k="who"><option value="">Everyone</option>${users.map(u => App.opt(u.email, u.name, q.who)).join('')}</select>
       <label class="check small"><input type="checkbox" data-act-change="trkToggle" data-k="archived" ${q.archived ? 'checked' : ''}> Archived</label>
       <label class="check small"><input type="checkbox" data-act-change="trkToggle" data-k="practice" ${q.practice ? 'checked' : ''}> Practice</label>
@@ -76,7 +76,7 @@
       <thead><tr>${q.selecting ? '<th></th>' : ''}<th>Estimate</th><th>Client</th><th>Email</th><th>Description</th><th class="r">Price (excl GST)</th><th>Status</th><th>Follow-ups</th><th></th></tr></thead>
       <tbody>${rows.map(x => `<tr class="${x.archived ? 'muted' : ''}">
         ${q.selecting ? `<td><input type="checkbox" class="sel-box" data-act-change="trkSel" data-id="${x.id}" ${(q.sel || []).includes(x.id) ? 'checked' : ''} aria-label="Select ${e(x.number)}"></td>` : ''}
-        <td><b>${e(st.displayNumber(x))}</b><div class="tags"><span class="tag">${x.type === 'ft' ? 'F&amp;T' : 'General'}</span>${x.practice ? '<span class="tag practice">Practice</span>' : ''}${App.Est.ratesChanged(x) ? '<span class="tag warn" title="Rates changed since this was priced">Rates changed</span>' : ''}${x.openedAt ? '<span class="tag ok" title="Email opened">Opened</span>' : ''}</div></td>
+        <td><b>${e(st.displayNumber(x))}</b><div class="tags"><span class="tag">${x.type === 'ft' ? 'F&amp;T' : x.type === 'items' ? 'Itemised' : 'General'}</span>${x.practice ? '<span class="tag practice">Practice</span>' : ''}${App.Est.ratesChanged(x) ? '<span class="tag warn" title="Rates changed since this was priced">Rates changed</span>' : ''}${x.openedAt ? '<span class="tag ok" title="Email opened">Opened</span>' : ''}</div></td>
         <td>${e(x.client.company || x.client.name) || '<i class="hint">No client yet</i>'}${x.client.company && x.client.name ? `<div class="hint">${e(x.client.name)}</div>` : ''}</td>
         <td>${x.client.email ? `<a href="mailto:${e(x.client.email)}">${e(x.client.email)}</a>` : ''}</td>
         <td>${e(x.heading)}<div class="hint">${e(x.siteAddress)}</div></td>
@@ -112,7 +112,7 @@
   };
   A.exportCsv = () => {
     const rows = [['Estimate', 'Type', 'Date', 'Expiry', 'Client', 'Company', 'Email', 'Phone', 'Heading', 'Site address', 'Price excl GST', 'Status', 'Lost reason', 'Lead source', 'Prepared by', 'Production stage']];
-    st.live().filter(x => !x.practice).forEach(x => rows.push([st.displayNumber(x), x.type === 'ft' ? 'Full F&T' : 'General', x.date, x.expiry, x.client.name, x.client.company, x.client.email, x.client.phone, x.heading, x.siteAddress, App.round(App.Track.estValue(x), 2), x.status, x.lostReason || '', x.leadSource || '', x.preparedBy, x.job ? App.stageLabel(x.job.stage) : '']));
+    st.live().filter(x => !x.practice).forEach(x => rows.push([st.displayNumber(x), x.type === 'ft' ? 'Full F&T' : x.type === 'items' ? 'Itemised' : 'General', x.date, x.expiry, x.client.name, x.client.company, x.client.email, x.client.phone, x.heading, x.siteAddress, App.round(App.Track.estValue(x), 2), x.status, x.lostReason || '', x.leadSource || '', x.preparedBy, x.job ? App.stageLabel(x.job.stage) : '']));
     App.download(`CH Engineering estimates ${App.today()}.csv`, rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv');
   };
 
