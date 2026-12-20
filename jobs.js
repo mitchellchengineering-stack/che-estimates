@@ -331,7 +331,7 @@
     return `<div class="page-head"><div><div class="crumbs"><a href="#/production">Production</a></div>
       <h1>${e(st.displayNumber(est))} <span class="pill stage">${e(App.stageLabel(est.job.stage))}</span></h1>
       <p class="sub">${e(est.client.company || est.client.name)}, ${e(est.heading)}${est.siteAddress ? ', ' + e(est.siteAddress) : ''}</p></div>
-      <div class="head-actions"><details class="menu"><summary class="btn" aria-label="More actions">More</summary><div class="menu-pop"><a href="#/e/${est.id}">Open the estimate</a><button data-act="jobDelete" class="danger-text">Delete this job</button></div></details></div></div>
+      <div class="head-actions"><details class="menu"><summary class="btn" aria-label="More actions">More</summary><div class="menu-pop"><a href="#/e/${est.id}">Open the estimate</a><button data-act="saFromJob">Supply agreement</button><button data-act="jobDelete" class="danger-text">Delete this job</button></div></details></div></div>
       <div class="tabs">${tabs.map(([k, l]) => `<a href="#/job/${est.id}/${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>
       <div class="tab-body">${body(est)}</div>`;
   };

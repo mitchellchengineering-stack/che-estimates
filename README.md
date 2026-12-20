@@ -1,6 +1,14 @@
 # CH Engineering Estimates
 
-## Latest update (version 27): Framework
+## Latest update (version 28): supply agreements
+
+1. **Upload all the files** (including supply.js and version.json) and commit.
+2. **Accounts > Supply agreements:** start a CH Engineering or CH Industries agreement, or from a job (More, Supply agreement).
+3. Fill in the job details, download or email it, then upload the signed copy when it comes back.
+
+---
+
+## Earlier update (version 27): Framework
 
 1. **Upload all the files** (including version.json) and commit.
 2. The app is now called **Framework**, with a new welcome and loading screen.

@@ -130,7 +130,8 @@
 
   /* ---------- the Accounts page ---------- */
   const STAT = { sent: ['Waiting', 'warn'], returned: ['Returned, signed', 'ok'], approved: ['Approved', 'blue'], declined: ['Declined', 'bad'] };
-  App.views.accounts = () => {
+  App.views.accounts = (a, b) => {
+    if (a === 'sa' && b && App.Supply) return App.Supply.view(b);
     const apps = col().filter(x => !x.deleted).sort((a, b) => b.sentAt - a.sentAt);
     const card = k => { const b = AC.biz(k); return `<section class="card acc-card"><img src="${b.logo}" alt="${e(b.alt)}" class="acc-logo"><div><h3 style="margin:0">${e(b.label)} account application</h3><p class="hint" style="margin:4px 0 0">${k === 'che' ? 'Steel framing: wall frames, trusses and floor systems. Terms based on your estimate terms.' : 'Building materials and ceiling battens. Terms based on your batten terms.'}</p></div><div class="row-btns"><button class="btn primary" data-act="accPdf" data-k="${k}">Download PDF</button><button class="btn" data-act="accEmail" data-k="${k}">Email to a customer</button><button class="btn ghost" data-act="accPreview" data-k="${k}">Preview</button></div></section>`; };
     return `<div class="page-head"><div><h1>Accounts</h1><p class="sub">Account applications for new customers. Xero comes later.</p></div></div>
@@ -139,6 +140,7 @@
       <section class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">Applications sent</h3><button class="btn small" data-act="accAdd">+ Add one sent another way</button></div>
         ${apps.length ? `<div class="table-scroll"><table class="wtable"><thead><tr><th>Customer</th><th>Form</th><th>Sent</th><th>Status</th><th></th></tr></thead><tbody>${apps.map(x => `<tr><td><b>${e(x.name)}</b><div class="hint">${e(x.to || '')}</div></td><td>${e(AC.biz(x.k).label)}</td><td class="small">${App.fmtShort(App.iso(new Date(x.sentAt)))}</td><td><span class="tag ${STAT[x.status][1]}">${STAT[x.status][0]}${x.status === 'approved' && x.limit ? ', ' + App.money(x.limit, 0) + ' limit' : ''}</span>${x.fileLink ? ` <a class="small" href="${e(x.fileLink)}" target="_blank" rel="noopener">Signed copy</a>` : ''}</td>
           <td class="r nowrap">${x.status === 'sent' ? `<label class="btn small">Returned: upload signed copy<input type="file" accept="application/pdf,image/*" hidden data-act-change="accReturned" data-id="${x.id}"></label>` : ''}${x.status === 'returned' ? `<button class="btn small primary" data-act="accApprove" data-id="${x.id}">Approve</button><button class="btn small ghost" data-act="accDecline" data-id="${x.id}">Decline</button>` : ''}<button class="icon-btn" data-act="accDel" data-id="${x.id}" aria-label="Remove">✕</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">Applications you email from here show up so you can track them.</p>'}</section>
+      ${App.Supply ? App.Supply.section() : ''}
       <p class="hint">These are legal documents. Have your lawyer or accountant check the wording before you send them. You can change the terms in Settings, Accounts.</p>`;
   };
   const save = x => { st.touch(x); st.save(); App.refresh(); };
