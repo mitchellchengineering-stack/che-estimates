@@ -1427,3 +1427,15 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .pg.supply .sasig b { font-size: 12px; font-weight: 600; } .pg.supply .sasig span { font-size: 8.5px; font-weight: 800; color: #5c636b; text-transform: uppercase; }
 
 .pg.supply .sadecl { margin-top: 16px; }
+
+/* wall measure sheet */
+.wm-seg { flex-wrap: wrap; } .wm-other { margin-top: 6px; max-width: 200px; }
+.pg.measure .wm-tiles { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
+.pg.measure .wm-tile { background: #f5f6f4; border-radius: 9px; padding: 6px 12px; min-height: 46px; }
+.pg.measure .wm-tile .l { margin: 0; font-size: 9.5px; font-weight: 800; color: #5c636b; letter-spacing: .05em; text-transform: uppercase; } .pg.measure .wm-tile .v { margin: 2px 0 0; font-size: 16px; font-weight: 800; }
+.pg.measure .wm-notesline { margin: 8px 0 0; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid #c4cacf; padding-bottom: 14px; }
+.pg.measure .wm-table th:nth-child(1) { width: 30%; } .pg.measure .wm-table th:nth-child(2), .pg.measure .wm-table th:nth-child(3) { width: 16%; } .pg.measure .wm-table th:nth-child(4) { width: 9%; }
+.pg.measure .wm-sub { margin: 0 0 8px; font-size: 11.5px; color: #5c636b; }
+.pg.measure .wm-open th:nth-child(1) { width: 20% !important; } .pg.measure .wm-open th:nth-child(2) { width: 22% !important; } .pg.measure .wm-open th:nth-child(3), .pg.measure .wm-open th:nth-child(4), .pg.measure .wm-open th:nth-child(5) { width: 11%; } .pg.measure .wm-open th:nth-child(6) { width: 7%; }
+.pg.measure .wm-open td { height: 26px; } .pg.measure .wm-kinds { font-size: 9.5px; font-weight: 600; color: #8a939b; }
+.pg.measure .wm-table td { height: 24px; }
