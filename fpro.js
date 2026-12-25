@@ -106,7 +106,13 @@
   };
 
   /* ---------- the design card on the estimate page ---------- */
-  FP.card = est => {
+  FP.card = est => FP.coverCard(est) + FP.card2(est);
+  /* what the cover shows as the revision: type anything, or leave blank for automatic */
+  FP.coverCard = est => { const auto = est.rev ? `Revision ${est.rev}` : est.status === 'draft' ? 'Draft' : 'Original';
+    return `<section class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><h3 style="margin:0">Revision on the estimate</h3>
+      <span class="row" style="gap:8px"><input data-bind="revLabel" list="rev-opts" value="${e(est.revLabel || '')}" placeholder="Automatic: ${e(auto)}" style="width:220px" aria-label="Revision shown on the estimate"><datalist id="rev-opts">${['Draft', 'Original', 'Issued', 'For approval', 'Revision A', 'Revision B', 'Revision C', 'Revision D', 'Revision E', 'Final'].map(o => `<option value="${o}">`).join('')}</datalist></span></div>
+      <p class="hint" style="margin:6px 0 0">Shown on the front cover. Pick one, type your own, or leave it blank to show "${e(auto)}".</p></section>`; };
+  FP.card2 = est => {
     const d = est.design; const sp = est.specInfo || {};
     const specCard = est.type === 'items' ? '' : `<section class="card"><h3>Specification on the estimate</h3><p class="hint" style="margin-top:-4px">Shown with the steel on the estimate (page 4). Sections and gauges come from your sections above.</p>
       <div class="grid3">${App.field('Stud centres (mm)', `<input data-bind="specInfo.stud" value="${e(sp.stud ?? (est.ft ? String(est.ft.criteria.studCentres.v || '').replace(/\D/g, '') : '600'))}" inputmode="numeric">`)}${App.field('Nog centres (mm)', `<input data-bind="specInfo.nog" value="${e(sp.nog ?? (est.ft ? String(est.ft.criteria.nogCentres.v || '').replace(/\D/g, '') : '1200'))}" inputmode="numeric">`)}${App.field('Truss centres (mm)', `<input data-bind="specInfo.truss" value="${e(sp.truss ?? (d && d.stats && d.stats.trussCentres ? d.stats.trussCentres : ''))}" inputmode="numeric" placeholder="If trusses">`)}</div>

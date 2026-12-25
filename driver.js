@@ -13,22 +13,26 @@
 
   /* ---------- the driver's day ---------- */
   App.views.driver = (jid, lid) => {
+    /* the office schedule is the main Deliveries page; the day list is the driver view */
+    if (!jid || jid === 'schedule') return App.OneOff ? App.OneOff.schedule() : '';
+    if (jid === 'oneoff' && App.OneOff) return App.OneOff.view(lid);
+    if (jid === 'day') jid = null;
     if (jid && lid) return D.loadView(jid, lid);
     const day = App.state.drvDay || App.today(); const list = D.loads(day);
     return `<div class="drv"><div class="page-head"><div><p class="sub" style="margin:0 0 6px">${App.fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Deliveries</h1></div>
-      <div class="head-actions"><div class="seg">${[[App.addDays(App.today(), -1), 'Yesterday'], [App.today(), 'Today'], [App.addDays(App.today(), 1), 'Tomorrow']].map(([d, l]) => `<label><input type="radio" name="dd" value="${d}" data-act-change="drvDay" ${day === d ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div></div>
+      <div class="head-actions"><div class="seg"><a href="#/driver/schedule">Schedule</a><a class="on" href="#/driver/day">Driver view</a></div><div class="seg">${[[App.addDays(App.today(), -1), 'Yesterday'], [App.today(), 'Today'], [App.addDays(App.today(), 1), 'Tomorrow']].map(([d, l]) => `<label><input type="radio" name="dd" value="${d}" data-act-change="drvDay" ${day === d ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div></div>
       ${list.length ? list.map(({ j, l }) => `<a class="card drv-load ${l.delivered ? 'done' : ''}" href="#/driver/${j.id}/${l.id}"><div class="row" style="justify-content:space-between;align-items:flex-start"><b class="dn">${e(st.displayNumber(j))} load ${l.n} of ${j.job.loads.length}</b>${l.delivered ? '<span class="tag ok">Delivered</span>' : '<span class="tag warn">To go</span>'}</div>
         <p class="da">${e(j.siteAddress || 'No site address')}</p><p class="hint">${e(j.client.company || j.client.name)}${j.client.phone ? ', ' + e(j.client.phone) : ''}. ${(l.frameIds || []).length} items, ${Math.round(D.kg(j, l)).toLocaleString('en-NZ')} kg</p></a>`).join('')
       : '<div class="empty"><h2>No deliveries booked</h2><p>Loads booked on a job\'s Frames and deliveries tab show here.</p></div>'}</div>`;
   };
   A.drvDay = el => { App.state.drvDay = el.value; App.refresh(); };
   D.loadView = (jid, lid) => {
-    const j = st.get(jid); const l = j && (j.job.loads || []).find(x => x.id === lid); if (!l) return '<div class="empty"><h2>Load not found</h2><a class="btn" href="#/driver">Back</a></div>';
+    const j = st.get(jid); const l = j && (j.job.loads || []).find(x => x.id === lid); if (!l) return '<div class="empty"><h2>Load not found</h2><a class="btn" href="#/driver/day">Back</a></div>';
     App.cur = j; const frames = App.Docs.jobFrames(j).filter(f => (l.frameIds || []).includes(f.id));
     const key = `${jid}|${lid}`; const ph = D.photos[key] || [];
     const map = j.siteAddress ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.siteAddress)}` : '';
-    if (l.delivered) return `<div class="drv"><p class="crumbs"><a href="#/driver">Deliveries</a></p><h1>${e(j.siteAddress || '')}</h1><div class="card"><p><span class="tag ok">Delivered</span> ${l.signed ? `Signed for by <b>${e(l.signed.name)}</b>, ${App.fmtStamp(l.signed.at)}` : ''}</p>${l.signed && l.signed.link ? `<a class="btn" href="${e(l.signed.link)}" target="_blank" rel="noopener">Open the signed docket</a>` : ''}</div></div>`;
-    return `<div class="drv"><p class="crumbs"><a href="#/driver">Deliveries</a></p><p class="sub" style="margin:0">${e(st.displayNumber(j))} load ${l.n} of ${j.job.loads.length}</p><h1 style="margin:4px 0 12px">${e(j.siteAddress || 'No site address')}</h1>
+    if (l.delivered) return `<div class="drv"><p class="crumbs"><a href="#/driver/day">Deliveries</a></p><h1>${e(j.siteAddress || '')}</h1><div class="card"><p><span class="tag ok">Delivered</span> ${l.signed ? `Signed for by <b>${e(l.signed.name)}</b>, ${App.fmtStamp(l.signed.at)}` : ''}</p>${l.signed && l.signed.link ? `<a class="btn" href="${e(l.signed.link)}" target="_blank" rel="noopener">Open the signed docket</a>` : ''}</div></div>`;
+    return `<div class="drv"><p class="crumbs"><a href="#/driver/day">Deliveries</a></p><p class="sub" style="margin:0">${e(st.displayNumber(j))} load ${l.n} of ${j.job.loads.length}</p><h1 style="margin:4px 0 12px">${e(j.siteAddress || 'No site address')}</h1>
       <div class="drv-btns">${map ? `<a class="btn big" href="${map}" target="_blank" rel="noopener">Directions</a>` : ''}${j.client.phone ? `<a class="btn big" href="tel:${e(j.client.phone.replace(/\s/g, ''))}">Call ${e((j.client.name || 'client').split(' ')[0])}</a>` : ''}</div>
       <section class="card"><h3>On this load</h3>${frames.length ? `<p>${frames.map(f => `${e(f.name)}${f.qty > 1 ? ' ×' + f.qty : ''}`).join(', ')}</p>` : '<p class="hint">No frames listed for this load.</p>'}<p class="hint">${Math.round(D.kg(j, l)).toLocaleString('en-NZ')} kg</p></section>
       <section class="card"><h3>Photos of the drop</h3><div class="drv-ph">${ph.map((p, i) => `<span><img src="${p}" alt="Photo ${i + 1}"><button class="icon-btn" data-act="drvPhDel" data-i="${i}" aria-label="Remove photo">✕</button></span>`).join('')}</div>
@@ -138,6 +142,7 @@
 
   /* deliveries finished in the CH Delivery app: mark the load delivered, then file the signed docket */
   D.applyLog = list => {
+    if (App.OneOff) App.OneOff.applyLog(list);
     let changed = false;
     (list || []).forEach(r => {
       const est = st.get(r.jobId); const l = est && est.job && (est.job.loads || []).find(x => x.id === r.loadId); if (!l) return;

@@ -844,6 +844,7 @@ body.embed .job{display:none!important}
           <button class="btn2" id="fadeBtn" type="button" aria-pressed="false" disabled>Fade roof</button>
           <button class="btn2" id="frameOnlyBtn" type="button" aria-pressed="false">Frame only</button>
           <button class="btn2" id="logoBtn" type="button" aria-pressed="true">Logo on ground</button>
+          <button class="btn2" id="gridBtn" type="button" aria-pressed="true">Grid</button>
           <button class="btn2" id="snapBtn" type="button">Snapshot</button>
           <button class="btn2 primary" id="presentBtn" type="button">Present</button>
           <button class="btn2" id="fitBtn" type="button">Fit view</button>
@@ -855,7 +856,7 @@ body.embed .job{display:none!important}
         <div class="measure-tip" id="measureTip" hidden></div>
         <div class="pres-bar" id="presBar" hidden role="toolbar" aria-label="Presentation controls">
           <span class="pres-grp"><button type="button" data-view="iso">3D</button><button type="button" data-view="front">Front</button><button type="button" data-view="right">Right</button><button type="button" data-view="back">Back</button><button type="button" data-view="left">Left</button><button type="button" data-view="aerial">Aerial</button></span>
-          <span class="pres-grp"><button type="button" id="pRoof" aria-pressed="false">Frame only</button><button type="button" id="pLogo" aria-pressed="true">Logo</button><button type="button" id="pSnap">Snapshot</button></span>
+          <span class="pres-grp"><button type="button" id="pRoof" aria-pressed="false">Frame only</button><button type="button" id="pLogo" aria-pressed="true">Logo</button><button type="button" id="pGrid" aria-pressed="true">Grid</button><button type="button" id="pSnap">Snapshot</button></span>
           <button type="button" id="pExit" class="pres-exit">Exit</button>
         </div>
       </div>
@@ -4053,11 +4054,11 @@ body.embed .job{display:none!important}
       s.scene.add(new THREE.AmbientLight(0xffffff, 0.75));
       var sun = new THREE.DirectionalLight(0xffffff, 0.65); sun.position.set(6, 12, 8); s.scene.add(sun);
       var grid = new THREE.GridHelper(60, 60, 0x777777, 0xcccccc);
-      grid.material.transparent = true; grid.material.opacity = 0.55; s.scene.add(grid);
+      grid.material.transparent = true; grid.material.opacity = 0.55; s.scene.add(grid); s.grid = grid;
       var dot = new THREE.Mesh(new THREE.CircleGeometry(0.16, 28), new THREE.MeshBasicMaterial({ color: 0xffe14d }));
       dot.rotation.x = -Math.PI / 2; dot.position.y = 0.01; s.scene.add(dot);
       var ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 28), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; s.scene.add(ring);
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; s.scene.add(ring); s.origin = [dot, ring];
       s.walls = new THREE.Group(); s.scene.add(s.walls);
       s.matWall = new THREE.MeshLambertMaterial({ color: 0xc9cdd2 });
       s.matEdge = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.65 });
@@ -6329,8 +6330,8 @@ body.embed .job{display:none!important}
      Logo on the 3D ground, frame only view, presentation mode, snapshots, trace over a plan, drawing tips,
      docked wall panel, client proposal PDF and revisions. */
   var UI = { logo: true, tips: true, frameOnly: false };
-  try { var ui0 = JSON.parse(localStorage.getItem('ch3d:ui') || '{}'); if (ui0 && typeof ui0 === 'object'){ if (ui0.logo === false) UI.logo = false; if (ui0.tips === false) UI.tips = false; } } catch (e) {}
-  function saveUI(){ try { localStorage.setItem('ch3d:ui', JSON.stringify({ logo: UI.logo, tips: UI.tips })); } catch (e) {} }
+  try { var ui0 = JSON.parse(localStorage.getItem('ch3d:ui') || '{}'); if (ui0 && typeof ui0 === 'object'){ if (ui0.logo === false) UI.logo = false; if (ui0.tips === false) UI.tips = false; if (ui0.grid === false) UI.grid = false; } } catch (e) {}
+  function saveUI(){ try { localStorage.setItem('ch3d:ui', JSON.stringify({ logo: UI.logo, tips: UI.tips, grid: UI.grid !== false })); } catch (e) {} }
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function setPressed(id, on){ var b = $(id); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -6387,13 +6388,16 @@ body.embed .job{display:none!important}
   build3D = function(){
     _build3D();
     if (!S3) return;
-    makeLogoMesh(); placeLogo(); applyFrameOnly(); render3D();
+    makeLogoMesh(); placeLogo(); applyFrameOnly(); applyGrid(); render3D();
   };
   function toggleLogo(){
     UI.logo = !UI.logo; saveUI();
     setPressed('logoBtn', UI.logo); setPressed('pLogo', UI.logo);
     placeLogo(); render3D(); PROPV.sig = '';
   }
+  /* grid on or off, for cleaner snapshots */
+  function applyGrid(){ if (S3 && S3.grid) S3.grid.visible = UI.grid !== false; if (S3 && S3.origin) S3.origin.forEach(function(m){ m.visible = UI.grid !== false; }); setPressed('gridBtn', UI.grid !== false); setPressed('pGrid', UI.grid !== false); }
+  function toggleGrid(){ UI.grid = UI.grid === false; saveUI(); applyGrid(); render3D(); PROPV.sig = ''; }
   function toggleFrameOnly(){
     UI.frameOnly = !UI.frameOnly;
     setPressed('frameOnlyBtn', UI.frameOnly); setPressed('pRoof', UI.frameOnly);
@@ -6503,6 +6507,7 @@ body.embed .job{display:none!important}
   $('presentBtn').addEventListener('click', startPresent);
   $('snapBtn').addEventListener('click', takeSnapshot);
   $('logoBtn').addEventListener('click', toggleLogo);
+  $('gridBtn').addEventListener('click', toggleGrid);
   $('frameOnlyBtn').addEventListener('click', toggleFrameOnly);
   $('presBar').addEventListener('click', function(e){
     var b = e.target.closest('button');
@@ -6511,10 +6516,11 @@ body.embed .job{display:none!important}
     if (v){ setView(v); return; }
     if (b.id === 'pRoof') toggleFrameOnly();
     else if (b.id === 'pLogo') toggleLogo();
+    else if (b.id === 'pGrid') toggleGrid();
     else if (b.id === 'pSnap') takeSnapshot();
     else if (b.id === 'pExit') endPresent();
   });
-  setPressed('logoBtn', UI.logo); setPressed('pLogo', UI.logo);
+  setPressed('logoBtn', UI.logo); setPressed('pLogo', UI.logo); setPressed('gridBtn', UI.grid !== false); setPressed('pGrid', UI.grid !== false);
 
   /* ---- Trace over a plan: an image or PDF of the client's plan shown under the grid, scaled from one known length ---- */
   var TR = { src: '', img: null, x: 0, y: 0, mpp: 0.01, op: 0.5, on: true, step: '', a: null, b: null };

@@ -16,7 +16,7 @@
     const hero = main ? snapSrc(main) : D.imgUrl(est);
     const who = est.client.company || est.client.name || '';
     const title = est.heading || (est.ft && est.ft.projectName) || 'Estimate';
-    const rev = est.rev ? `Revision ${est.rev}` : est.status === 'draft' ? 'Draft' : 'Original';
+    const rev = (est.revLabel || '').trim() || (est.rev ? `Revision ${est.rev}` : est.status === 'draft' ? 'Draft' : 'Original');
     const kicker = est.type === 'items' ? 'ESTIMATE' : 'STEEL FRAME ESTIMATE';
     /* cover */
     const head = `<div class="pg-head cv-head"><img class="logo" src="logo.png" alt="CH Engineering, steel framed homes"><p class="cv-date">${e(App.fmtLong(est.date))}<br><span>Valid until ${e(App.fmtLong(est.expiry))}</span></p></div>`;
@@ -29,12 +29,12 @@
     if (d.planSvg) {
       const s = d.stats || {}; const area = s.area || (s.w && s.l ? Math.round(s.w * s.l / 1e5) / 10 : 0);
       const figs = [['Building', s.w && s.l ? `${(s.w / 1000).toFixed(1)} × ${(s.l / 1000).toFixed(1)} m` : ''], ['Floor area', area ? `${area} m²` : ''], ['Stud height', s.studH ? `${(s.studH / 1000).toFixed(2).replace(/0$/, '')} m` : ''],
-        ['Roof', [s.roof, s.pitch ? `${Math.round(s.pitch)}°` : ''].filter(Boolean).join(', ')], ['Wall frames', s.walls ? `${s.walls} walls, ${s.wallLM} LM` : ''], ['Trusses', s.trusses ? `${s.trusses}${s.trussCentres ? ` at ${s.trussCentres} crs` : ''}` : '']].filter(x => x[1]);
-      pages.push(`<section class="blk cv-full">${D.h2('Floor plan')}<div class="cv-plan">${d.planSvg}</div>${concept}<div class="cv-figs">${figs.map(([l, v]) => `<div><p class="l">${l}</p><p class="v">${e(v)}</p></div>`).join('')}</div></section>`);
+        ['Roof', [s.roof, s.pitch ? `${Math.round(s.pitch)}°` : ''].filter(Boolean).join(', ')], ['Wall frames', s.walls ? `${s.walls} wall${s.walls === 1 ? '' : 's'}` : ''], ['Trusses', s.trusses ? `${s.trusses}${s.trussCentres ? ` at ${s.trussCentres} crs` : ''}` : '']].filter(x => x[1]);
+      pages.push(`<section class="blk cv-full">${D.h2('Floor plan')}<div class="cv-plan">${d.planSvg}</div><div class="cv-figs">${figs.map(([l, v]) => `<div><p class="l">${l}</p><p class="v">${e(v)}</p></div>`).join('')}</div></section>`);
     }
     /* more 3D views */
     const views = snaps.filter(x => x.page && x !== main).slice(0, 4);
-    if (views.length) pages.push(`<section class="blk cv-full">${D.h2('3D views')}<div class="cv-views n${views.length}">${views.map(x => `<div><img src="${snapSrc(x)}" alt="3D view"></div>`).join('')}</div>${concept}</section>`);
+    if (views.length) pages.push(`<section class="blk cv-full">${D.h2('3D views')}<div class="cv-views n${views.length}">${views.map(x => `<div><img src="${snapSrc(x)}" alt="3D view"></div>`).join('')}</div><div class="cv-gap"></div>${concept}</section>`);
     /* the details page: what was page 1, without the cards and picture now on the cover */
     let rest = (spec.flow || []).filter(b => !/class="cards3"/.test(b) && !/img3d/.test(b));
     const sp = est.specInfo || {}; const c = est.ft && est.ft.criteria;
@@ -51,6 +51,10 @@
     /* the specification goes straight after the building or steel section */
     const at = rest.findIndex(b => /data-title="(The building|Steel specification)"/.test(b));
     if (at >= 0) rest.splice(at + 1, 0, specBlk); else rest.unshift(specBlk);
-    return Object.assign({}, spec, { head, noBar: true, compact: false, balance: true, flow: pages.concat(rest) });
+    /* minimal header and footer: small logo and the job at the top, company details and page number at the bottom */
+    const co = D.co();
+    const run = `<div class="pg-run mrun"><img src="logo.png" alt="CH Engineering, steel framed homes"><p class="mjob">${e(st.displayNumber(est))} &#160;·&#160; ${e(title)}</p></div>`;
+    const foot = `<div class="pg-foot mfoot"><div class="row"><p>${e(co.name || 'CH Engineering Ltd')} &#160;·&#160; ${e(co.address || '')} &#160;·&#160; ${e(co.phone || '')} &#160;·&#160; ${e(co.email || '')}</p><p class="pgn"><span class="pn"></span> / <span class="pt"></span></p></div><p class="cca">Issued in accordance with the Construction Contracts Act 2002.</p></div>`;
+    return Object.assign({}, spec, { head, run, foot, minimal: true, noBar: true, compact: false, balance: true, flow: pages.concat(rest) });
   };
 })();

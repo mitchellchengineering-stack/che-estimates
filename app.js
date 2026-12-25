@@ -48,7 +48,7 @@
       ${App.state.practice ? '<a class="practice-flag" href="#/settings/estimates">Practice mode is on: TEST numbers, kept out of the stats</a>' : ''}
       <div class="top-right">
         <details class="menu new-menu"><summary class="btn small primary" aria-label="Create something new">+ New</summary><div class="menu-pop">
-          <a href="#/new/general">General estimate</a><a href="#/new/ft">Frame and truss estimate</a><a href="#/new/items">Itemised estimate (CH Engineering)</a><button data-act="batNew">Batten estimate</button><button data-act="batNewItems">Itemised estimate (CH Industries)</button>
+          <a href="#/new/general">General estimate</a><a href="#/new/ft">Frame and truss estimate</a><a href="#/new/items">Itemised estimate (CH Engineering)</a><button data-act="batNew">Batten estimate</button><button data-act="oneNew">One-off delivery</button><button data-act="batNewItems">Itemised estimate (CH Industries)</button>
           <button data-act="mfAdd">Follow-up reminder</button>${App.cur && App.cur.job && App.route().name === 'job' ? '<button data-act="fxEdit">Extra on this job</button>' : ''}
           <button data-act="newGo" data-h="#/safety/incidents" data-a="incNew">Incident or near miss</button><a href="#/clients">Client</a><a href="#/battens/clients">Batten client</a></div></details>
         ${App.state.needsReconnect ? '<button class="btn small primary" data-act="reconnect">Reconnect Google</button>' : ''}
@@ -203,6 +203,7 @@
     if (App.Battens) App.Battens.needs().forEach(a => needs.push(a));
     if (App.Finish) App.Finish.needs().forEach(a => needs.push(a));
     if (App.Driver && App.Driver.needs) App.Driver.needs().forEach(a => needs.push(a));
+    if (App.OneOff) App.OneOff.needs().forEach(a => needs.push(a));
     if (App.Care && st.data) { const left = App.Care.setupLeft(); const me = S().users.find(u => (u.email || '').toLowerCase() === (st.me().email || '').toLowerCase()); if (left && (!me || me.admin !== false) && !App.Dismiss.is('setup-' + left)) needs.push({ lvl: 'blue', t: `Setup: ${left} thing${left === 1 ? '' : 's'} still to fill in`, s: 'So everything in the app works properly', b: 'Open checklist', href: '#/settings/setup' }); }
     if (SLs) SLs.needs().forEach(a => needs.push(a));
     App.Jobs.attention().forEach(a => needs.push(a));
@@ -268,6 +269,8 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['34', 'Dec 2026', ['<b>Every PDF</b> now has the new minimal style: white headers, headings in the STEEL FRAME ESTIMATE style, thin lines instead of boxes and dark bars, and a quiet footer.']],
+    ['33', 'Dec 2026', ['<b>New minimal estimate style</b>: headings in the STEEL FRAME ESTIMATE style, thin lines instead of boxes, no lineal metres, and no Axxis or NASH on any PDF.', 'Set the <b>revision</b> shown on the estimate cover (Draft, Revision A, Final or your own).', '<b>One-off deliveries</b> (Deliveries, + New delivery): a DEL number, a docket, on the schedule with job loads, and in every driver\'s CH Delivery app.', 'CH FramePro: a <b>Grid</b> button on the 3D model to turn the grid off for cleaner snapshots.']],
     ['32', 'Dec 2026', ['<b>CH FramePro</b> is now inside Framework (menu, CH FramePro): concept design for pricing and showing the client. Link it to an estimate, take snapshots, and use the take-off metres in My workings.', '<b>New estimate layout</b> for General, Frame and truss and Itemised estimates: a cover with the main 3D view, the floor plan, more 3D views, then the specification, what\'s included and price, then terms.', 'A <b>Specification</b> card on estimates for stud, nog and truss centres and fixings.']],
     ['31', 'Dec 2026', ['<b>Itemised estimates</b> for anything that isn\'t a building (blank lengths, screws, drawings): Home, Itemised (CH Engineering, CHE number), or Battens, Estimates, + Itemised estimate (CH Industries, CHIB number). Lines with qty, unit and rate, headings, and + From Pricing.']],
     ['30', 'Dec 2026', ['Coils: move a scanned-out coil to the month before or after, from any month, open or closed (Coils, Monthly usage). Undo straight after, and a reminder to re-save that month\'s statements.', 'Wall measure sheet: openings now have their own sheet.']],

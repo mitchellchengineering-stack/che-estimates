@@ -35,6 +35,7 @@ App.Docs = {
   /* partners = false leaves out the Axxis and NASH logos (they're only for estimates and dockets) */
   /* cca = true adds the Construction Contracts Act line (estimates only) */
   footFull(partners = true, cca = false) {
+    partners = false; /* Axxis and NASH logos are no longer used on any PDF */
     const c = this.co();
     return `<div class="pg-foot"><div class="rule"></div><div class="row">
       ${partners ? '<div class="partners"><img class="ax" src="axxis.png" alt="Axxis steel for framing"><img class="na" src="nash.png" alt="NASH member"></div>' : `<p class="coname"><b>${this.e(c.name || 'CH Engineering Ltd')}</b><br>${this.e(c.address || '')}</p>`}
@@ -277,7 +278,7 @@ App.Docs = {
     const pages = [];
     const toEl = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     const newPage = first => {
-      const p = toEl(`<div class="pg${spec.landscape ? ' land' : ''}${spec.theme && spec.theme !== 'estimate' ? ' theme-cover' : ''}${spec.compact ? ' compact' : ''}${spec.batten ? ' batten' : ''}${spec.measure ? ' measure' : ''}${spec.form ? ' form' : ''}${spec.supply ? ' supply' : ''}"><img class="pg-wm" src="${spec.logo || 'logo.png'}" alt="">${spec.noBar ? '' : '<div class="pg-bar"></div>'}${first ? spec.head : spec.run}<div class="pg-body"></div>${spec.foot}</div>`);
+      const p = toEl(`<div class="pg${spec.landscape ? ' land' : ''}${spec.theme && spec.theme !== 'estimate' ? ' theme-cover' : ''}${spec.compact ? ' compact' : ''}${spec.batten ? ' batten' : ''}${spec.measure ? ' measure' : ''}${spec.form ? ' form' : ''}${spec.supply ? ' supply' : ''}${spec.minimal !== false ? ' minimal' : ''}"><img class="pg-wm" src="${spec.logo || 'logo.png'}" alt="">${spec.noBar || spec.minimal !== false ? '' : '<div class="pg-bar"></div>'}${first ? spec.head : spec.run}<div class="pg-body"></div>${spec.foot}</div>`);
       host.appendChild(p); pages.push(p); return p.querySelector('.pg-body');
     };
     const over = b => b.scrollHeight > b.clientHeight + 1;

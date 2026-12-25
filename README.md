@@ -1,6 +1,20 @@
 # CH Engineering Estimates
 
-## Latest update (version 32): CH FramePro and the new estimate layout
+## Latest update (version 34): the new style on every PDF
+
+1. **Upload all the files** (including app.css, docs.js and version.json) and commit. No script changes this time.
+
+---
+
+## Earlier update (version 33): minimal estimates, one-off deliveries, FramePro grid
+
+1. **Upload all the files** (including oneoff.js, framepro.html and version.json) and commit.
+2. **Update the helper script** so one-off deliveries reach the driver app: replace its code with **Code-Mitchell.gs** (Davin: Code-Davin.gs), Save, then Deploy > Manage deployments > pencil > New version > Deploy.
+3. **Deliveries > + New delivery** for a one-off delivery.
+
+---
+
+## Earlier update (version 32): CH FramePro and the new estimate layout
 
 1. **Upload all the files** (including framepro.html, fpro.js, estlayout.js and version.json) and commit.
 2. On an estimate, click **Design in CH FramePro**. Draw it, take snapshots on the 3D model, and it saves to the estimate.
