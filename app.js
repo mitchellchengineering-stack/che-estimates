@@ -271,7 +271,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
-    ['39', 'Dec 2026', ['<b>Leave requests</b> in Timesheets: anyone who signs in can apply; accounts gets an email with Approve and Decline buttons; approved leave goes on the timesheet.', 'Estimate emails: <b>attach as many extra files as you like</b> (PDFs, photos, DWGs, anything), new or from the job folder. New ones are saved to the job folder.', 'Exporting timesheets from Framework now saves the new-style PDF in "Time Sheet Pdf\'s".']],
+    ['39', 'Dec 2026', ['<b>Leave requests</b> in Timesheets: <b>Apply for annual leave</b> is on the first screen and at the top of the tab (pick your name, enter your PIN); accounts gets an email with Approve and Decline buttons; approved leave goes on the timesheet.', 'Estimate emails: <b>attach as many extra files as you like</b> (PDFs, photos, DWGs, anything), new or from the job folder. New ones are saved to the job folder.', 'Exporting timesheets from Framework now saves the new-style PDF in "Time Sheet Pdf\'s".']],
     ['38', 'Dec 2026', ['The <b>timesheet PDF</b> now combines the old and new: a summary of everyone, then a page per person with the fortnight total, Week 1 and Week 2 tables, decimal hours and colour-coded days.']],
     ['37', 'Dec 2026', ['<b>Timesheets</b> are now a tab in Framework. They still save to the same Google sheet, and the fortnight PDF uses the new style. Send to accounts emails it to your accounts address.']],
     ['36', 'Dec 2026', ['<b>Jobs</b> tab: every job on the go (CH Engineering and CH Industries) with its stage, what\'s next and value. Completed jobs move to Completed, with profit and final invoice status.']],

@@ -1659,3 +1659,4 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .m-drop.on { border-color: var(--ink); background: var(--soft); }
 .m-pick { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .m-pick-list { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .err-t { color: #b3261e; font-weight: 700; }
+.ts-actions { flex-direction: column; align-items: stretch; gap: 8px; } .ts-actions .btn { justify-content: center; min-width: 230px; }

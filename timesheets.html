@@ -236,7 +236,7 @@ body.embed .gate{min-height:auto;padding-top:40px}
 <style id="fw-leave">
 .lpanel{margin-top:18px} .llist{list-style:none;margin:8px 0 0;padding:0} .lrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)} .lrow > div{flex:1;min-width:0}
 .lstat{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;white-space:nowrap} .lstat.wait{background:#fdf0d8;color:#8a4b00} .lstat.ok{background:#e2f2e6;color:#1e6b31} .lstat.no{background:#f3f3f0;color:#6f6f68}
-.lbtns{display:flex;gap:6px} .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px} .lwarn{background:#fff4c7} .sm{font-size:13px}
+.lbtns{display:flex;gap:6px} .leave-cta{display:block;width:100%;max-width:360px;margin:16px auto 4px} .lv-card .llist{margin-top:12px} .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px} .lwarn{background:#fff4c7} .sm{font-size:13px}
 </style>
 </head>
 <body>
@@ -480,12 +480,20 @@ const VIEWS = {
     return `<div class="gate">${logo('logo-lg')}<div class="gate-card"><h1>Who's entering time?</h1>
       ${w.length ? `<div class="names">${w.map(x => nameBtn(x)).join('')}</div>`
         : `<p class="muted" style="margin:20px 0">No one is set up to enter their own time yet.</p>`}</div>
+      <button class="btn primary big leave-cta" data-action="leaveStart">Apply for annual leave</button>
       <p><button class="link" data-action="adminList">Admin sign in</button></p></div>`;
   },
+  leavePick: () => `<div class="gate">${logo('logo-lg')}<div class="gate-card"><h1>Apply for leave</h1><p class="muted">Who's applying?</p>
+    <div class="names">${S.init.workers.concat(S.init.admins).map(x => nameBtn(x)).join('')}</div></div>
+    <p><button class="link" data-action="leaveBack">Back</button></p></div>`,
+  leaveOnly: () => `<div class="gate">${logo('logo-lg')}<div class="gate-card lv-card"><h1>Hi ${esc((S.pinFor.name || '').split(' ')[0])}</h1><p class="muted">Apply for leave, or check how your requests are going.</p>
+    <button class="btn primary big" data-action="leaveApply" style="width:100%;margin:14px 0 6px">Apply for leave</button>
+    ${(S.leave || []).length ? `<ul class="llist" style="text-align:left">${S.leave.map(l => leaveRow(l, true)).join('')}</ul>` : '<p class="muted">No leave requests yet.</p>'}</div>
+    <p><button class="btn ghost" data-action="leaveDone">Done</button></p></div>`,
   admins: () => `<div class="gate">${logo('logo-lg')}<div class="gate-card"><h1>Admin sign in</h1>
     <div class="names">${S.init.admins.map(x => nameBtn(x)).join('')}</div></div>
     <p><button class="link" data-action="toSignin">Back</button></p></div>`,
-  pin: () => `<div class="gate">${logo('logo-lg')}<div class="gate-card"><h1>${esc(S.pinFor.name)}</h1><p class="muted">Enter your 4-number PIN</p>
+  pin: () => `<div class="gate">${logo('logo-lg')}<div class="gate-card"><h1>${esc(S.pinFor.name)}</h1><p class="muted">${S.leaveMode ? 'Enter your PIN to apply for leave' : 'Enter your 4-number PIN'}</p>
     <div class="dots" id="dots">${[0, 1, 2, 3].map(i => `<span class="${i < S.pin.length ? 'on' : ''}"></span>`).join('')}</div>
     <p class="pin-err" role="alert">${esc(S.pinErr)}</p>
     <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-action="pinKey" data-k="${n}">${n}</button>`).join('')}
@@ -636,6 +644,12 @@ async function boot() {
 async function submitPin() {
   const pin = S.pin;
   S.auth = { id: S.pinFor.id, pin };
+  if (S.leaveMode) {
+    busy('Checking…');
+    try { const r = await api('myLeave'); busy(''); S.leave = r.leave || []; S.view = 'leaveOnly'; render(); ACTIONS.leaveApply(); }
+    catch (e) { busy(''); S.auth = null; S.pin = ''; S.pinErr = e.message; render(); const dots = $('#dots'); if (dots) dots.classList.add('shake'); }
+    return;
+  }
   busy('Signing in…');
   try {
     const r = await api('login');
@@ -686,7 +700,7 @@ async function logoData() {
   } catch (e) { return ''; }
 }
 /* for Framework: read this fortnight, and export it */
-window.TSBridge = { fortnight: () => S.f, isAdmin: () => !!(S.me && S.me.role === 'Admin'), hasDrafts: () => Object.keys(S.drafts || {}).length > 0, exportNow: () => doExport() };
+window.TSBridge = { startLeave: () => { if (S.me) ACTIONS.leaveApply(); else ACTIONS.leaveStart(); }, fortnight: () => S.f, isAdmin: () => !!(S.me && S.me.role === 'Admin'), hasDrafts: () => Object.keys(S.drafts || {}).length > 0, exportNow: () => doExport() };
 async function doExport() {
   closeModal();
   let fwx = null; try { fwx = window.parent !== window && window.parent.App && window.parent.App.Timesheets; } catch (e) { fwx = null; }
@@ -762,12 +776,12 @@ const ACTIONS = {
     let r; const ok = await run('Sending…', async () => { r = await api('requestLeave', { type: $('#lv-type').value, from, to, note: $('#lv-note').value.trim() }); });
     if (!ok) return;
     S.leave = r.leave; closeModal(); render();
-    toast(r.emailed ? 'Request sent to accounts' : 'Request saved. The office will see it on the Leave tab.');
-    if (S.me.role === 'Admin' && S.tab === 'leave') { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; render(); }
+    toast(r.emailed ? 'Request sent to accounts for approval' : 'Request saved. The office will see it on the Leave tab.');
+    if (S.me && S.me.role === 'Admin' && S.tab === 'leave') { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; render(); }
   },
   leaveCancel: async (el) => {
     let r; const ok = await run('Cancelling…', async () => { r = await api('cancelLeave', { id: el.dataset.id }); });
-    if (ok) { S.leave = r.leave; if (S.tab === 'leave' && S.me.role === 'Admin') { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; } render(); toast('Request cancelled'); }
+    if (ok) { S.leave = r.leave; if (S.me && S.tab === 'leave' && S.me.role === 'Admin') { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; } render(); toast('Request cancelled'); }
   },
   leaveDecide: async (el) => {
     let r; const ok = await run(el.dataset.d === 'approve' ? 'Approving…' : 'Declining…', async () => { r = await api('decideLeave', { id: el.dataset.id, decision: el.dataset.d }); });
@@ -784,7 +798,10 @@ const ACTIONS = {
   reload: () => boot(),
   closeModal: () => closeModal(),
   adminList: () => { S.view = 'admins'; render(); },
-  toSignin: () => { S.view = 'signin'; S.pin = ''; S.pinErr = ''; render(); },
+  toSignin: () => { S.view = S.leaveMode ? 'leavePick' : 'signin'; S.pin = ''; S.pinErr = ''; render(); },
+  leaveStart: () => { S.leaveMode = true; S.auth = null; S.view = 'leavePick'; render(); },
+  leaveBack: () => { S.leaveMode = false; S.view = 'signin'; render(); },
+  leaveDone: () => { S.leaveMode = false; S.auth = null; S.leave = []; S.pin = ''; S.view = 'signin'; render(); },
   pickPerson: (el) => { S.pinFor = { id: el.dataset.id, name: el.dataset.name }; S.pin = ''; S.pinErr = ''; S.view = 'pin'; render(); },
   pinKey: (el) => { if (S.pin.length >= 4) return; S.pin += el.dataset.k; S.pinErr = ''; render(); if (S.pin.length === 4) submitPin(); },
   pinBack: () => { S.pin = S.pin.slice(0, -1); render(); },

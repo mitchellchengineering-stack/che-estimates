@@ -4,7 +4,7 @@
   const e = App.esc, st = App.store;
   const T = App.Timesheets = {};
   const STATUS = { sick: 'Sick', annual: 'Annual leave', lwop: 'Leave without pay', bereavement: 'Bereavement', other: 'Other' };
-  App.views.timesheets = () => `<div class="page-head"><div><h1>Timesheets</h1><p class="sub">Times save to the timesheet's own Google sheet, as before.</p></div><div class="head-actions"><button class="btn primary" data-act="tsSend">Send to accounts</button></div></div>
+  App.views.timesheets = () => `<div class="page-head"><div><h1>Timesheets</h1><p class="sub">Times save to the timesheet's own Google sheet, as before.</p></div><div class="head-actions ts-actions"><button class="btn primary" data-act="tsSend">Send to accounts</button><button class="btn" data-act="tsLeave">Apply for annual leave</button></div></div>
     <div class="ts-wrap"><iframe id="ts-frame" title="Timesheets" src="timesheets.html?embed=1"></iframe></div>`;
   /* same rules as the timesheet app: start rounds to the nearest 15 (up if late), finish to the nearest 15, 30 min lunch off at 5 h or more */
   const toMin = t => { if (!t || !/^\d{1,2}:\d{2}$/.test(t)) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
@@ -94,4 +94,5 @@
     if (!to) App.toast('Add the accounts email in Settings, Emails, so this fills in for you.', 'err', 6000);
   };
   App.actions.tsSend = () => T.send();
+  App.actions.tsLeave = () => { const b = bridge(); if (b && b.startLeave) { b.startLeave(); const fr = document.getElementById('ts-frame'); if (fr) fr.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else App.toast('The timesheets are still loading. Try again in a moment.', 'err'); };
 })();
