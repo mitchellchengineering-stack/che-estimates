@@ -1,6 +1,25 @@
 # CH Engineering Estimates
 
-## Latest update (version 35): price list, labour and back-costing
+## Latest update (version 38): combined timesheet PDF
+
+1. **Upload all the files** (including timesheets.js, app.css and version.json) and commit.
+
+---
+
+## Earlier update (version 37): Timesheets tab
+
+1. **Upload all the files** (including timesheets.html, timesheets.js and version.json) and commit. Make sure **logo.png** is there too, since the timesheet page uses it.
+2. Nothing changes in the timesheet's Google script. It keeps saving where it always has.
+
+---
+
+## Earlier update (version 36): Jobs tab
+
+1. **Upload all the files** (including jobslist.js and version.json) and commit. No script changes.
+
+---
+
+## Earlier update (version 35): price list, labour and back-costing
 
 1. **Upload all the files** (including costing.js and version.json) and commit. No script changes.
 2. **Pricing > Steel:** on each machine's Labour section, check the operators, cost per operator and **hours each works per week**. These set the labour rate and how long jobs take.

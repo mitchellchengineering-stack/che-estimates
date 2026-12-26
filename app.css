@@ -1609,3 +1609,42 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .bc-wf .bwl { font-size: .72rem; color: var(--ink-3); text-align: center; }
 .bc-ins p { margin: 6px 0; font-size: .9rem; }
 @media (max-width: 1000px) { .bc-cols { grid-template-columns: 1fr; } .bc-side { position: static; } .bc-strip { grid-template-columns: 1fr 1fr; } .bc-log { grid-template-columns: 1fr 1fr; } }
+
+/* Jobs tab */
+.jl-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.jl-sum > div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; } .jl-sum span { font-size: .8rem; font-weight: 700; color: var(--ink-3); } .jl-sum b { font-size: 1.5rem; }
+.jl-bar { gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } .jl-bar input[type=search] { max-width: 240px; } .jl-bar select { width: auto; }
+.jl-list { display: flex; flex-direction: column; gap: 8px; }
+.jl-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 120px auto; gap: 14px; align-items: center; padding: 14px 16px; margin: 0; text-decoration: none; color: inherit; }
+.jl-row:hover { border-color: var(--ink); } .jl-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .jl-row .r { text-align: right; align-items: flex-end; }
+.jl-site { font-weight: 650; } .jl-stage { font-size: .9rem; }
+.jl-prog { display: flex; gap: 3px; margin-top: 6px; } .jl-prog i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); } .jl-prog i.on { background: var(--yellow); }
+@media (max-width: 900px) { .jl-sum { grid-template-columns: 1fr 1fr; } .jl-row { grid-template-columns: 1fr auto; } .jl-row > div:not(.jl-id) { display: none; } }
+
+/* Timesheets */
+.ts-wrap { background: transparent; border-radius: 18px; overflow: hidden; }
+.ts-wrap iframe { display: block; width: 100%; height: calc(100vh - 170px); min-height: 640px; border: 0; background: transparent; }
+
+/* timesheet PDF: the old timesheet's colour coding in the new style */
+.pg .tsh { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 16px; }
+.pg .tsname { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
+.pg .tsweeks { margin: 6px 0 0; font-size: 14px; font-weight: 700; } .pg .tsweeks span { font-family: Arial, Helvetica, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: #78746b; margin-right: 4px; }
+.pg .tsbox { background: #f5f5f2; border-radius: 10px; padding: 12px 18px; text-align: right; min-width: 200px; }
+.pg .tsbox .l { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: #78746b; } .pg .tsbox .v { margin: 2px 0 0; font-size: 32px; font-weight: 800; line-height: 1.05; } .pg .tsbox .s { margin: 2px 0 0; font-size: 11px; color: #5c5a54; }
+.pg .tstab td { padding: 7px 8px; font-size: 11.5px; vertical-align: middle; }
+.pg .tstab tr.tsw td { padding: 16px 0 6px; border-bottom: 0; background: none !important; font-size: 14px; } .pg .tstab tr.tsw span { margin-left: 10px; font-size: 10.5px; color: #8a8780; font-weight: 500; }
+.pg .tstab tr.tsd.k td { border-bottom-color: #fff; }
+.pg .tstab tr.tst-row td { background: #f5f5f2 !important; border-bottom: 0; font-size: 12px; }
+.pg .tsl { color: #8a8780; } .pg .tsnote { color: #5c5a54; }
+.pg .tst { display: inline-block; font-family: Arial, Helvetica, sans-serif; font-size: 8.5px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; padding: 3px 7px; border-radius: 4px; margin: 1px 0; } .pg .tsn { font-size: 10px; color: #5c5a54; margin: 0 6px 0 3px; }
+.pg .tsk { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: 9.5px; color: #5c5a54; } .pg .tsk i { display: inline-block; width: 12px; height: 7px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.pg .tsrules { margin: 6px 0 0; font-size: 9px; color: #8a8780; }
+
+.pg.minimal .dt.tstab tbody tr.k-late td, .pg .dt.tstab tbody tr.k-late td { background: #fdecea !important; } .pg.minimal .dt.tstab tbody tr.k-late td.tse, .pg .dt.tstab tbody tr.k-late td.tse { background: #d93a2f !important; }
+.pg.minimal .dt.tstab tbody tr.k-lwop td, .pg .dt.tstab tbody tr.k-lwop td { background: #fff6cc !important; } .pg.minimal .dt.tstab tbody tr.k-lwop td.tse, .pg .dt.tstab tbody tr.k-lwop td.tse { background: #c9a200 !important; }
+.pg.minimal .dt.tstab tbody tr.k-sick td, .pg .dt.tstab tbody tr.k-sick td { background: #e6f4e9 !important; } .pg.minimal .dt.tstab tbody tr.k-sick td.tse, .pg .dt.tstab tbody tr.k-sick td.tse { background: #3e9a4c !important; }
+.pg.minimal .dt.tstab tbody tr.k-annual td, .pg .dt.tstab tbody tr.k-annual td { background: #e7effb !important; } .pg.minimal .dt.tstab tbody tr.k-annual td.tse, .pg .dt.tstab tbody tr.k-annual td.tse { background: #3a72c4 !important; }
+.pg.minimal .dt.tstab tbody tr.k-ph td, .pg .dt.tstab tbody tr.k-ph td { background: #efefec !important; } .pg.minimal .dt.tstab tbody tr.k-ph td.tse, .pg .dt.tstab tbody tr.k-ph td.tse { background: #8f8f8a !important; }
+.pg.minimal .dt.tstab tbody tr.k-bereavement td, .pg .dt.tstab tbody tr.k-bereavement td { background: #efe9f8 !important; } .pg.minimal .dt.tstab tbody tr.k-bereavement td.tse, .pg .dt.tstab tbody tr.k-bereavement td.tse { background: #7b57b5 !important; }
+.pg.minimal .dt.tstab tbody tr.k-other td, .pg .dt.tstab tbody tr.k-other td { background: #f3f3f0 !important; } .pg.minimal .dt.tstab tbody tr.k-other td.tse, .pg .dt.tstab tbody tr.k-other td.tse { background: #8a8780 !important; }
+.pg .dt.tstab .tse { width: 4px; padding: 0 !important; } .pg.minimal .dt.tstab tbody tr.tst-row td.tse { background: #f5f5f2 !important; } .pg .dt.tstab { border-collapse: separate; border-spacing: 0; }

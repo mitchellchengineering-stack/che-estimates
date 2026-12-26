@@ -5,6 +5,8 @@
   const NAV = [
     ['', 'Home', '<path d="M3 11l9-7 9 7v9H3z"/>'],
     ['tracker', 'Estimate tracker', '<path d="M4 6h16M4 12h16M4 18h10"/>'],
+    ['jobs', 'Jobs', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'],
+    ['timesheets', 'Timesheets', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
     ['clients', 'Clients', '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/>'],
     ['followups', 'Follow-ups', '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>'],
     ['sales', 'Sales', '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'],
@@ -104,7 +106,7 @@
       if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
-    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a] }[r.name] || ['home'];
+    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'] }[r.name] || ['home'];
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
@@ -269,6 +271,9 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['38', 'Dec 2026', ['The <b>timesheet PDF</b> now combines the old and new: a summary of everyone, then a page per person with the fortnight total, Week 1 and Week 2 tables, decimal hours and colour-coded days.']],
+    ['37', 'Dec 2026', ['<b>Timesheets</b> are now a tab in Framework. They still save to the same Google sheet, and the fortnight PDF uses the new style. Send to accounts emails it to your accounts address.']],
+    ['36', 'Dec 2026', ['<b>Jobs</b> tab: every job on the go (CH Engineering and CH Industries) with its stage, what\'s next and value. Completed jobs move to Completed, with profit and final invoice status.']],
     ['35', 'Dec 2026', ['<b>Price list</b> (Pricing, Price list): items with sizes, cost and margin; add them to My workings or itemised estimates with + From price list.', '<b>Labour</b> worked out from your machines (Pricing, Labour), with a Labour section in My workings for what makes a job harder. The extra time is priced in.', '<b>In-depth back-costing</b> for CHE jobs: hours allowed against logged by task, steel, other costs, profit, per-hour earnings and a plain-English summary.']],
     ['34', 'Dec 2026', ['<b>Every PDF</b> now has the new minimal style: white headers, headings in the STEEL FRAME ESTIMATE style, thin lines instead of boxes and dark bars, and a quiet footer.']],
     ['33', 'Dec 2026', ['<b>New minimal estimate style</b>: headings in the STEEL FRAME ESTIMATE style, thin lines instead of boxes, no lineal metres, and no Axxis or NASH on any PDF.', 'Set the <b>revision</b> shown on the estimate cover (Draft, Revision A, Final or your own).', '<b>One-off deliveries</b> (Deliveries, + New delivery): a DEL number, a docket, on the schedule with job loads, and in every driver\'s CH Delivery app.', 'CH FramePro: a <b>Grid</b> button on the 3D model to turn the grid off for cleaner snapshots.']],
