@@ -1660,3 +1660,28 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .m-pick { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .m-pick-list { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .err-t { color: #b3261e; font-weight: 700; }
 .ts-actions { flex-direction: column; align-items: stretch; gap: 8px; } .ts-actions .btn { justify-content: center; min-width: 230px; }
+
+/* coil ID sheet */
+.pg .coilsheet .mgrid { margin-bottom: 4px; }
+.pg .cs-note { margin: 10px 0 8px; font-size: 11.5px; color: #3d3b36; }
+.pg .cs-table th:nth-child(1) { width: 4%; } .pg .cs-table th:nth-child(2) { width: 17%; } .pg .cs-table th:nth-child(3) { width: 14%; } .pg .cs-table th:nth-child(4), .pg .cs-table th:nth-child(5) { width: 9%; } .pg .cs-table th:nth-child(6) { width: 12%; } .pg .cs-table th:nth-child(8) { width: 8%; }
+.pg .cs-table td { height: 27px; font-size: 11.5px; } .pg .cs-table td:first-child { color: #8a8780; font-size: 10px; text-align: center; }
+.pg .cs-sign { display: grid; grid-template-columns: 1.6fr 1.2fr .8fr; gap: 16px 18px; margin-top: 18px; } .pg .cs-sign .line { border-bottom: 1.2px solid #15171a; height: 26px; } .pg .cs-sign span { display: block; margin-top: 3px; font-family: Arial, Helvetica, sans-serif; font-size: 8.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #78746b; }
+.pg .coilsheet .mgrid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.pg .coilsheet .mbox { border: 1px solid #c9c6be; border-radius: 10px; padding: 6px 12px; min-height: 44px; }
+.pg .coilsheet .mbox .l { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 9.5px; font-weight: 700; color: #78746b; text-transform: uppercase; letter-spacing: 1.2px; }
+.pg .coilsheet .mbox .v { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
+.pg .coilsheet .mtable { width: 100%; border-collapse: collapse; border: 1px solid #c9c6be; }
+.pg .coilsheet .mtable th { background: none; color: #78746b; text-align: left; padding: 8px 8px 6px; font-family: Arial, Helvetica, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-bottom: 1.5px solid #15171a; }
+.pg .coilsheet .mtable td { border-top: 1px solid #d6d3cc; border-left: 1px solid #ebe9e3; padding: 0 8px; font-weight: 600; }
+
+/* raking angle sheet */
+.pg .rk-top { display: flex; justify-content: space-between; align-items: baseline; } .pg .rk-of { font-size: 10px; color: #8a8780; margin-left: auto; }
+.pg .rk-job { display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr; gap: 6px; margin-bottom: 4px; }
+.pg .rk-box { border: 1px solid #c9c6be; border-radius: 8px; padding: 5px 10px; min-height: 40px; box-sizing: border-box; } .pg .rk-box.tall { min-height: 54px; }
+.pg .rk-box .l { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 8.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #78746b; } .pg .rk-box .v { margin: 2px 0 0; font-size: 12.5px; font-weight: 700; }
+.pg .rk-row { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-top: 45px; } .pg .rk-job + .rk-row { margin-top: 20px; }
+.pg .rk-draw { border: 1.2px solid #b9b6ae; border-radius: 10px; height: 152px; position: relative; } .pg .rk-draw span { position: absolute; left: 9px; top: 6px; font-family: Arial, Helvetica, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #78746b; }
+.pg .rk-fields { display: flex; flex-direction: column; gap: 6px; justify-content: space-between; } .pg .rk-two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 6px; }
+.rk-ctl { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .rk-ctl .hint { width: 100%; margin: 0; }
+.rk-n { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; font-weight: 600; } .rk-n input { width: 64px; }
