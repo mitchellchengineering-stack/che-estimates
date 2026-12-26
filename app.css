@@ -1781,3 +1781,11 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .pg .oj-claim { border: 1.5px solid #15171a; border-radius: 10px; padding: 12px 14px; margin-top: 8px; } .pg .oj-claim b { font-size: 13px; } .pg .oj-claim p { margin: 6px 0 0; font-size: 11px; line-height: 1.5; }
 .pg .oj-tot { margin: 10px 0 0 auto; width: 300px; font-size: 12px; } .pg .oj-tot .big { border-top: 1.5px solid #15171a; font-size: 14px; }
 @media (max-width: 900px) { .oj-stats { grid-template-columns: 1fr 1fr; } .oj-two { grid-template-columns: 1fr; } .oj-drops { grid-template-columns: 1fr 1fr; } }
+/* open jobs: cost, margin and back-costing */
+.oj-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } .oj-stats .neg, .oj-back .neg, .oj-table .neg, .oj-sum .neg { color: #b3261e; }
+.oj-price { display: grid; grid-template-columns: 1fr .7fr 1fr; gap: 10px; } .oj-quick { gap: 6px; flex-wrap: wrap; margin-bottom: 10px; } .oj-sum { font-size: .95rem; margin: 6px 0 0; } .oj-lump summary { cursor: pointer; color: var(--ink-3); font-size: .85rem; margin: 6px 0; }
+.oj-table tr.oj-costrow td { background: #fbf7f6; }
+.oj-back { margin-top: 16px; } .oj-bstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; } .oj-bstats > div { background: var(--soft); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; } .oj-bstats span { font-size: .8rem; font-weight: 700; color: var(--ink-3); } .oj-bstats b { font-size: 1.4rem; } .oj-bstats .good b { color: #1e6b31; } .oj-bstats .bad b { color: #b3261e; }
+.oj-back .wtable tr.tot td { font-weight: 800; border-top: 2px solid var(--ink); }
+@media (max-width: 1100px) { .oj-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 900px) { .oj-stats { grid-template-columns: 1fr 1fr; } .oj-bstats { grid-template-columns: 1fr 1fr; } .oj-price { grid-template-columns: 1fr; } }
+.oj-stats b.pos { color: #1e6b31; } .oj-stats b.neg { color: #b3261e; }

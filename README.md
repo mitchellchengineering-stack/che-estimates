@@ -1,6 +1,12 @@
 # CH Engineering Estimates
 
-## Latest update (version 48): open jobs
+## Latest update (version 49): costs and back-costing on open jobs
+
+1. **Upload all the files** (including openjobs.js, app.css, index.html and version.json) and commit.
+
+---
+
+## Earlier update (version 48): open jobs
 
 1. **Upload all the files** (including openjobs.js, oneoff.js, jobslist.js, index.html and version.json) and commit. No script changes.
 2. **Jobs > Open jobs > + New open job** to set up Pullman.
