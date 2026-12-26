@@ -271,6 +271,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['42', 'Dec 2026', ['<b>Print raking angle sheet</b> is now on every batten job, even without raking ceilings ticked, in case it changes on site.', 'The "new version is ready" message only shows when there really is a newer version.']],
     ['41', 'Dec 2026', ['<b>Raking angle sheet</b> for batten jobs with raking ceilings: 4 angles per sheet to draw and measure on site. Prints on its own, and with the measure sheet.', 'The old Axxis and NASH logo files are gone completely.']],
     ['40', 'Dec 2026', ['A <b>coil ID sheet</b> now prints as the last page of the factory checklist, for the machine operator to write down each coil used and hand to their supervisor. Also on its own: Coil ID sheet only.']],
     ['39', 'Dec 2026', ['<b>Leave requests</b> in Timesheets: <b>Apply for annual leave</b> is on the first screen and at the top of the tab (pick your name, enter your PIN); accounts gets an email with Approve and Decline buttons; approved leave goes on the timesheet.', 'Estimate emails: <b>attach as many extra files as you like</b> (PDFs, photos, DWGs, anything), new or from the job folder. New ones are saved to the job folder.', 'Exporting timesheets from Framework now saves the new-style PDF in "Time Sheet Pdf\'s".']],

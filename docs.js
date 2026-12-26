@@ -32,13 +32,12 @@ App.Docs = {
   runHead(number, sub) {
     return `<div class="pg-run"><img src="logo.png" alt="CH Engineering"><div class="tb"><p class="num">${this.e(number)}</p><p class="sub">${this.e(sub)}<span class="cont">continued</span></p></div></div>`;
   },
-  /* partners = false leaves out the Axxis and NASH logos (they're only for estimates and dockets) */
+  /* the footer on every PDF: company details and page number (no partner logos) */
   /* cca = true adds the Construction Contracts Act line (estimates only) */
   footFull(partners = true, cca = false) {
-    partners = false; /* Axxis and NASH logos are no longer used on any PDF */
     const c = this.co();
     return `<div class="pg-foot"><div class="rule"></div><div class="row">
-      ${partners ? '<div class="partners"><img class="ax" src="axxis.png" alt="Axxis steel for framing"><img class="na" src="nash.png" alt="NASH member"></div>' : `<p class="coname"><b>${this.e(c.name || 'CH Engineering Ltd')}</b><br>${this.e(c.address || '')}</p>`}
+      <p class="coname"><b>${this.e(c.name || 'CH Engineering Ltd')}</b><br>${this.e(c.address || '')}</p>
       <p class="ctr">${this.e(c.phone)} &#160;|&#160; ${this.e(c.email)} &#160;|&#160; ${this.e(c.website)}</p>
       <p class="pgn">Page <span class="pn"></span> of <span class="pt"></span></p></div>
       ${cca ? `<p class="cca">${this.e(c.ccaLine)}</p>` : ''}</div>`;
@@ -263,7 +262,7 @@ App.Docs = {
   preload() {
     /* load the logos and every font weight the pages use before measuring, so page breaks land in the right place */
     const fonts = document.fonts && document.fonts.load ? ['400', '600', '700', '800'].map(w => document.fonts.load(`${w} 13px Archivo`).catch(() => {})) : [];
-    if (!this._pre) this._pre = Promise.all(fonts.concat(['logo.png', 'axxis.png', 'nash.png', 'logo-industries.png'].map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; }))));
+    if (!this._pre) this._pre = Promise.all(fonts.concat(['logo.png', 'logo-industries.png'].map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; }))));
     return this._pre;
   },
   async paginate(spec) {

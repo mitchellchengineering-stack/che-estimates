@@ -1,6 +1,25 @@
 # CH Engineering Estimates
 
-## Latest update (version 39): leave requests, more estimate attachments
+## Latest update (version 42)
+
+1. **Upload all the files** and commit. Make sure **index.html** and **version.json** both go up: they're what tell the app which version it is.
+
+---
+
+## Earlier update (version 41): raking angle sheet
+
+1. **Upload all the files** (including rakesheet.js and version.json) and commit. No script changes.
+2. Optional tidy-up: you can delete **axxis.png** and **nash.png** from the GitHub repo. Nothing uses them now.
+
+---
+
+## Earlier update (version 40): coil ID sheet
+
+1. **Upload all the files** (including coilsheet.js and version.json) and commit. No script changes.
+
+---
+
+## Earlier update (version 39): leave requests, more estimate attachments
 
 1. **Upload all the files** (including timesheets.html, timesheets.js, estimate.js and version.json) and commit.
 2. **Update the timesheet script** (needed for leave and for saving the new PDF):

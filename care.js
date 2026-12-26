@@ -96,7 +96,8 @@
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
       const v = String((await r.json()).version || '');
-      if (v && v !== K.version) { K.newVersion = v; K.banner(); }
+      /* only when GitHub has a newer version than this one (an old version.json left behind never nags) */
+      if (v && Number(v) > Number(K.version)) { K.newVersion = v; K.banner(); }
     } catch (er) { /* offline */ }
   };
   K.banner = () => {
@@ -106,7 +107,7 @@
     document.body.appendChild(d);
   };
   /* loading with ?v= makes the browser fetch the new files, instead of using old ones it kept */
-  A.verRefresh = () => { const v = K.newVersion || Date.now(); location.replace(`${location.pathname}?v=${encodeURIComponent(v)}${location.hash}`); };
+  A.verRefresh = () => { const v = `${K.newVersion || ''}-${Date.now().toString(36)}`; location.replace(`${location.pathname}?v=${encodeURIComponent(v)}${location.hash}`); };
   setTimeout(K.checkVersion, 15000); setInterval(K.checkVersion, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) K.checkVersion(); });
 
