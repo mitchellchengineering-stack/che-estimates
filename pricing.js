@@ -119,7 +119,7 @@
           ${seg('prp', `${base}.period`, [['week', 'Per week'], ['month', 'Per month'], ['year', 'Per year']], m.period || 'week')}
           <div class="grid2" style="margin-top:12px">${fld('Overheads', `${base}.overhead`, m.overhead, `$ / ${m.period || 'week'}`)}${fld('Machine output', `${base}.output`, m.output, `LM / ${m.period || 'week'}`)}</div></section>
         <section class="card"><h3><span class="num-b">3</span>Labour</h3><p class="hint">People running this machine over the same period.</p>
-          <div class="grid2">${fld('Operators', `${base}.operators`, m.operators, '')}${fld('Cost per operator', `${base}.ratePerOperator`, m.ratePerOperator, `$ / ${m.period || 'week'}`)}</div></section>
+          <div class="grid3">${fld('Operators', `${base}.operators`, m.operators, '')}${fld('Cost per operator', `${base}.ratePerOperator`, m.ratePerOperator, `$ / ${m.period || 'week'}`)}${fld('Hours each works', `${base}.hoursPerWeek`, m.hoursPerWeek ?? 40, 'hours / week')}</div><p class="hint">Used to work out how long jobs take (metres per person-hour) and the labour cost per hour. See Labour at the top.</p></section>
         <section class="card"><h3><span class="num-b">4</span>Margin</h3><p class="hint">What you make on every metre this machine produces. Estimates use this, and don't add another markup on top.</p>
           ${seg('prmt', `${base}.marginType`, [['margin', 'Margin on sell price'], ['markup', 'Markup on cost']], m.marginType || 'margin')}
           <div class="grid2" style="margin-top:12px">${fld(m.marginType === 'markup' ? 'Markup' : 'Margin', `${base}.marginPct`, m.marginPct, '%')}<p class="hint" id="pr-eq" style="align-self:end">${P.eqText(m)}</p></div></section>

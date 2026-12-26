@@ -595,7 +595,7 @@
     const est = App.cur; const lines = est.workings.lines.filter(l => l.bucket !== 'option' && l.kind !== 'labour' && l.kind !== 'delivery');
     const suppliers = [...new Set(lines.map(l => l.supplier).filter(Boolean))];
     const m = App.modal('Create purchase order', `
-      ${App.field('Supplier', `<input id="po-sup" list="po-sups" value="${e(suppliers[0] || '')}"><datalist id="po-sups">${[...new Set(S().pricing.items.map(i => i.supplier).filter(Boolean))].map(s => `<option value="${e(s)}">`).join('')}</datalist>`)}
+      ${App.field('Supplier', `<input id="po-sup" list="po-sups" value="${e(suppliers[0] || '')}"><datalist id="po-sups">${[...new Set(S().pricing.items.concat(S().pricelist || []).map(i => i.supplier).filter(Boolean))].map(s => `<option value="${e(s)}">`).join('')}</datalist>`)}
       ${App.field('Supplier email', `<input id="po-email" type="email" value="${e((lines.find(l => l.supplier === suppliers[0]) || {}).supplierEmail || '')}">`)}
       ${App.field('Required by', '<input type="date" id="po-req">')}
       <h4>Items from my workings</h4>

@@ -1,6 +1,15 @@
 # CH Engineering Estimates
 
-## Latest update (version 34): the new style on every PDF
+## Latest update (version 35): price list, labour and back-costing
+
+1. **Upload all the files** (including costing.js and version.json) and commit. No script changes.
+2. **Pricing > Steel:** on each machine's Labour section, check the operators, cost per operator and **hours each works per week**. These set the labour rate and how long jobs take.
+3. **Pricing > Price list:** add your bought-in items (your old price list items have been moved across).
+4. **Pricing > Labour:** check the "what makes a job harder" percentages and the task split.
+
+---
+
+## Earlier update (version 34): the new style on every PDF
 
 1. **Upload all the files** (including app.css, docs.js and version.json) and commit. No script changes this time.
 

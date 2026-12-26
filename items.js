@@ -28,7 +28,7 @@
     return `<fieldset class="it-edit" ${locked ? 'disabled' : ''}><datalist id="it-units">${I.UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
       <div class="table-scroll"><table class="it-table"><thead><tr><th>Description</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate excl GST</th><th class="r">Total</th><th></th></tr></thead>
       <tbody>${items.length ? items.map(row).join('') : '<tr><td colspan="6" class="hint" style="padding:14px 8px">No lines yet. Add one below.</td></tr>'}</tbody></table></div>
-      <div class="row-btns"><button class="btn small" data-act="itAdd">+ Add a line</button><button class="btn small ghost" data-act="itAdd" data-k="head">+ Add a heading</button>${App.Pricing && Object.keys(App.Pricing.list()).length ? '<button class="btn small ghost" data-act="itPricing">+ From Pricing</button>' : ''}</div>
+      <div class="row-btns"><button class="btn small" data-act="itAdd">+ Add a line</button><button class="btn small ghost" data-act="itAdd" data-k="head">+ Add a heading</button>${App.Pricing && Object.keys(App.Pricing.list()).length ? '<button class="btn small ghost" data-act="itPricing">+ Steel from Pricing</button>' : ''}${App.PriceList ? '<button class="btn small ghost" data-act="plToItems">+ From price list</button>' : ''}</div>
       <p class="it-sum">Subtotal excl GST <b>${App.money(I.subtotal(items))}</b></p></fieldset>`;
   };
   A.itSet = el => { const x = I.target(); const l = x.items[+el.dataset.i]; const f = el.dataset.f; l[f] = ['qty', 'rate'].includes(f) ? (el.value.trim() === '' ? '' : App.num(el.value)) : el.value; I.after(x); App.refresh(); };
