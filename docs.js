@@ -233,7 +233,7 @@ App.Docs = {
       const counts = {}; frames.forEach(f => counts[f.category] = (counts[f.category] || 0) + f.qty);
       const later = {}; if (load) loads.filter(l => l.n > load.n).forEach(l => all.filter(f => (l.frameIds || []).includes(f.id)).forEach(f => { if (!counts[f.category] && !later[f.category]) later[f.category] = l.n; }));
       const cats = App.FC.CATS.filter(c => counts[c] || later[c]);
-      const label = { Walls: 'Wall frames', Joists: 'Joists', Trusses: 'Trusses', 'Roof panels': 'Roof panels', Other: 'Other' };
+      const label = { Walls: 'Wall frames', Joists: 'Joists', 'Floor panels': 'Floor panels', Trusses: 'Trusses', 'Roof panels': 'Roof panels', Other: 'Other' };
       const flow = [
         this.blk(`<div class="cards3">${this.card('Job', st.displayNumber(est))}${this.card('Delivered', date ? App.fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '')}${this.card('For', est.client.company || est.client.name)}</div><p class="site"><b>Site</b> ${this.e(est.siteAddress)}</p>`),
         this.blk(`${this.h2('On this delivery')}<div class="tiles" style="grid-template-columns:repeat(${Math.max(1, Math.min(4, cats.length))},minmax(0,1fr))">${cats.map(c => counts[c] ? `<div class="tile"><p class="n">${counts[c]}</p><p class="t">${label[c]}</p></div>` : `<div class="tile later"><p class="n">0</p><p class="t">${label[c]}</p><p class="s">Coming on delivery ${later[c]}</p></div>`).join('') || '<p>No frames listed</p>'}</div>`),

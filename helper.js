@@ -33,7 +33,7 @@
       const fr = d ? null : est.job && est.job.frames && est.job.frames.length ? est.job.frames : null;
       if (!d && !fr) return null;
       const by = d ? d.byCatLM || {} : fr.reduce((o, f) => { o[f.category] = (o[f.category] || 0) + (f.length || 0) * f.qty; return o; }, {});
-      const out = { walls: by.Walls || 0, trusses: (by.Trusses || 0) + (by['Roof panels'] || 0), joists: by.Joists || 0, byProfile: d ? d.byProfile || {} : {} };
+      const out = { walls: by.Walls || 0, trusses: (by.Trusses || 0) + (by['Roof panels'] || 0), joists: (by.Joists || 0) + (by['Floor panels'] || 0), byProfile: d ? d.byProfile || {} : {} };
       return out.walls + out.trusses + out.joists ? out : null;
     },
     samples(type) {

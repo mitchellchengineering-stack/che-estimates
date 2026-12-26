@@ -274,6 +274,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['47', 'Dec 2026', ['The detailing reader now reads <b>FRAMECAD Structure</b> PDFs (the ones with the engineering built in) as well as FRAMECAD Detailer: walls, trusses, floor panels and roof panels, with each frame\'s engineering status, load bearing walls, lintels, and the certifying engineer.']],
     ['46', 'Dec 2026', ['<b>HR</b> tab: People (one file for each person), Contracts, Leave, Timesheets, Training and SOPs, and Health and safety in one place.', '<b>Employment agreements</b>: full time and casual, in the account application style, filled in for each person, emailed to review, and the signed copy saved to their file. Change pay rate makes a signed letter.']],
     ['45', 'Dec 2026', ['A cleaner <b>home page</b>: plain figures, a slim Create an estimate band, and quieter panels.', '<b>Create an estimate</b> opens a page to choose General, Full frame and truss or Itemised (and templates).']],
     ['44', 'Dec 2026', ['Team: <b>Loading and unloading trucks</b> rewritten for A-frames (two people per frame, a spotter watching the load), and a new <b>Ratchet straps and tying down loads</b> SOP.', 'Davin\'s forklift licence is on his file; only Davin drives the forklift.']],

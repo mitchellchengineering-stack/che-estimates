@@ -53,7 +53,7 @@
     },
     suggestLoads(frames, n) {
       /* Keep each type together where possible: GF walls, joists, FF walls, trusses, roof panels, other */
-      const order = f => f.category === 'Walls' ? (f.level === 'First floor' ? 2 : 0) : f.category === 'Joists' ? 1 : f.category === 'Trusses' ? 3 : f.category === 'Roof panels' ? 4 : 5;
+      const order = f => f.category === 'Walls' ? (f.level === 'First floor' ? 2 : 0) : f.category === 'Joists' || f.category === 'Floor panels' ? 1 : f.category === 'Trusses' ? 3 : f.category === 'Roof panels' ? 4 : 5;
       const wt = f => (f.weight || (f.length || 1)) * f.qty;
       const keys = [...new Set(frames.map(order))].sort((a, b) => a - b);
       let parts = keys.map(k => frames.filter(f => order(f) === k));

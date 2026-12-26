@@ -384,7 +384,8 @@
     <section class="card">
       <h3>FRAMECAD detailing</h3>
       ${fc ? `<div class="fc-sum"><b>${e(fc.fileName)}</b>: ${App.round(fc.totalLM, 2).toLocaleString('en-NZ')} LM, ${App.round(fc.totalKg, 1).toLocaleString('en-NZ')} kg, ${fc.frames.length} frame types (${e(App.FC.summaryText(fc))})
-        ${fc.missingLength ? `<p class="hint">${fc.missingLength} pages didn't show a "Total Length", so their metres aren't counted.</p>` : ''}
+        ${fc.source === 'FRAMECAD Structure' ? `<p class="hint">Read from <b>FRAMECAD Structure</b> (engineering built in)${fc.engineer ? `, certified by ${e(fc.engineer)}${fc.engDate ? ' on ' + e(fc.engDate) : ''}` : ''}. Metres come from each frame's member list, checked against its weight.${(() => { const l = fc.frames.reduce((t, f) => t + (f.lintels || []).reduce((a, x) => a + x.qty, 0), 0); return l ? ` ${l} lintel${l === 1 ? '' : 's'} listed (see every frame).` : ''; })()}</p>` : ''}
+        ${fc.missingLength ? `<p class="hint">${fc.missingLength} pages didn't show a length or weight, so their metres aren't counted.</p>` : ''}
         ${Object.keys(fc.byProfile).length ? `<p class="hint">Profiles found: ${Object.entries(fc.byProfile).map(([p, lm]) => `${e(p)} (${App.round(lm, 1)} LM)`).join(', ')}</p>` : ''}
         <div class="row-btns"><button class="btn small primary" data-act="fcApply">Put these metres into my steel lines</button><button class="btn small" data-act="fcFrames">See every frame</button><button class="btn small ghost" data-act="fcClear">Remove</button></div></div>`
         : `<label class="drop">Upload the FRAMECAD PDF to fill in the metres<input type="file" accept="application/pdf" data-act-change="fcUpload" hidden></label>`}
@@ -601,8 +602,10 @@
   A.fcClear = () => { cur().workings.framecad = null; save(); };
   A.fcFrames = () => {
     const fc = cur().workings.framecad;
-    App.modal('Frames read from the drawings', `<table class="wtable"><thead><tr><th>Frame</th><th>Group</th><th>Type</th><th class="r">Qty</th><th class="r">Length</th><th class="r">Weight</th><th>Profile</th></tr></thead><tbody>
-      ${fc.frames.map(f => `<tr><td>${e(f.name)}</td><td>${e(f.group)}</td><td>${e(f.category)}</td><td class="r">${f.qty}</td><td class="r">${f.length != null ? f.length + ' m' : '-'}</td><td class="r">${f.weight != null ? f.weight + ' kg' : '-'}</td><td>${e(f.profile)}</td></tr>`).join('')}</tbody></table>`, { wide: true });
+    const eng = fc.source === 'FRAMECAD Structure';
+    const engTxt = f => { const x = f.eng || {}; return [x.type, x.status ? `engineering ${x.status}` : '', x.header ? `header ${x.header.toLowerCase()}` : '', x.stud ? `studs ${x.stud.toLowerCase()}` : '', x.envelope].filter(Boolean).join(' · ') + ((f.lintels || []).length ? `<br><b>Lintel:</b> ${f.lintels.map(l => `${l.qty} × ${l.length} mm ${e(l.desc)}`).join(', ')}` : ''); };
+    App.modal('Frames read from the drawings', `${eng ? `<p class="hint">FRAMECAD Structure${fc.engineer ? `, certified by ${e(fc.engineer)} ${e(fc.engDate || '')}` : ''}.</p>` : ''}<div class="table-scroll"><table class="wtable"><thead><tr><th>Frame</th><th>Group</th><th>Type</th><th class="r">Qty</th><th class="r">Length</th><th class="r">Weight</th><th>Profile</th>${eng ? '<th>Engineering</th>' : ''}</tr></thead><tbody>
+      ${fc.frames.map(f => `<tr><td>${e(f.name)}</td><td>${e(f.group)}</td><td>${e(f.category)}</td><td class="r">${f.qty}</td><td class="r">${f.length != null ? f.length + ' m' : '-'}</td><td class="r">${f.weight != null ? f.weight + ' kg' : '-'}</td><td>${e(f.profile)}</td>${eng ? `<td class="hint">${engTxt(f)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`, { wide: true });
   };
   A.fcApply = async () => {
     const est = cur(); const fc = est.workings.framecad; const w = est.workings;

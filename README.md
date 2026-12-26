@@ -1,6 +1,13 @@
 # CH Engineering Estimates
 
-## Latest update (version 46): HR tab and employment agreements
+## Latest update (version 47): FRAMECAD Structure detailing
+
+1. **Upload all the files** (including framecad.js, estimate.js, helper.js, docs.js, jobs.js, index.html and version.json) and commit.
+2. Upload the CHE26161 detailing again on the estimate or job: it now reads.
+
+---
+
+## Earlier update (version 46): HR tab and employment agreements
 
 1. **Upload all the files** (including hr.js, hrcontracts.js, timesheets.html, index.html and version.json) and commit. No script changes.
 2. **Have an employment lawyer check the two agreements** before you use them (HR > Contracts > open one > Preview PDF).
