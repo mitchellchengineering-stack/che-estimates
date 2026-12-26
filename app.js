@@ -6,8 +6,7 @@
     ['', 'Home', '<path d="M3 11l9-7 9 7v9H3z"/>'],
     ['tracker', 'Estimate tracker', '<path d="M4 6h16M4 12h16M4 18h10"/>'],
     ['jobs', 'Jobs', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'],
-    ['team', 'Team', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>'],
-    ['timesheets', 'Timesheets', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+    ['hr', 'HR', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 7h5M16 11h5M18 15h3"/>'],
     ['clients', 'Clients', '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/>'],
     ['followups', 'Follow-ups', '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>'],
     ['sales', 'Sales', '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'],
@@ -20,7 +19,6 @@
     ['calendar', 'Calendar', '<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
     ['coils', 'Coils', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>'],
     ['fasteners', 'Fasteners', '<path d="M12 3v14M8 7h8M10 21h4"/>'],
-    ['safety', 'Health and safety', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'],
     ['maintenance', 'Maintenance', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
     ['pricing', 'Pricing', '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
     ['dashboard', 'Dashboard', '<path d="M5 20V12M12 20V5M19 20v-9"/>'],
@@ -37,7 +35,7 @@
   App.renderNav = () => {
     const r = App.route(); const due = st.data ? App.Track.due().length + (App.ManualFU ? App.ManualFU.due().filter(App.ManualFU.mine).length : 0) : 0;
     const sdue = st.data && App.Sales && App.Sales.S.loadedAt && !App.Sales.S.error ? (() => { const x = App.Sales.summary(); return x.overdue.length + x.today.length + App.Sales.waiting().length; })() : 0;
-    const active = r.name === 'e' ? 'tracker' : r.name === 'new' ? 'tracker' : r.name === 'job' ? 'production' : r.name;
+    const active = r.name === 'e' ? 'tracker' : r.name === 'new' ? 'tracker' : r.name === 'job' ? 'production' : ['team', 'timesheets', 'safety'].includes(r.name) ? 'hr' : r.name;
     document.getElementById('nav').innerHTML = NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${active === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span>${k === 'followups' && due ? `<em class="badge">${due}</em>` : ''}${k === 'sales' && sdue ? `<em class="badge">${sdue}</em>` : ''}</a>`).join('');
     const me = st.data ? st.me() : null;
     document.getElementById('side-foot').innerHTML = me ? `<span class="av" aria-hidden="true">${e((me.name || '?')[0].toUpperCase())}</span><span><b>${e(me.name)}</b><small>${st.mode === 'drive' ? 'Saved to Google Drive' : 'Saving in this browser'}</small></span>` : '';
@@ -107,7 +105,7 @@
       if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
-    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b], new: ['newEst'] }[r.name] || ['home'];
+    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b], new: ['newEst'], hr: ['hr', r.a, r.b] }[r.name] || ['home'];
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
@@ -217,6 +215,7 @@
     if (App.Finish) App.Finish.needs().forEach(a => needs.push(a));
     if (App.Driver && App.Driver.needs) App.Driver.needs().forEach(a => needs.push(a));
     if (App.Team && App.Team.needs) App.Team.needs().forEach(a => needs.push(a));
+    if (App.HR && App.HR.needs) App.HR.needs().forEach(a => needs.push(a));
     if (App.OneOff) App.OneOff.needs().forEach(a => needs.push(a));
     if (App.Care && st.data) { const left = App.Care.setupLeft(); const me = S().users.find(u => (u.email || '').toLowerCase() === (st.me().email || '').toLowerCase()); if (left && (!me || me.admin !== false) && !App.Dismiss.is('setup-' + left)) needs.push({ lvl: 'blue', t: `Setup: ${left} thing${left === 1 ? '' : 's'} still to fill in`, s: 'So everything in the app works properly', b: 'Open checklist', href: '#/settings/setup' }); }
     if (SLs) SLs.needs().forEach(a => needs.push(a));
@@ -275,6 +274,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['46', 'Dec 2026', ['<b>HR</b> tab: People (one file for each person), Contracts, Leave, Timesheets, Training and SOPs, and Health and safety in one place.', '<b>Employment agreements</b>: full time and casual, in the account application style, filled in for each person, emailed to review, and the signed copy saved to their file. Change pay rate makes a signed letter.']],
     ['45', 'Dec 2026', ['A cleaner <b>home page</b>: plain figures, a slim Create an estimate band, and quieter panels.', '<b>Create an estimate</b> opens a page to choose General, Full frame and truss or Itemised (and templates).']],
     ['44', 'Dec 2026', ['Team: <b>Loading and unloading trucks</b> rewritten for A-frames (two people per frame, a spotter watching the load), and a new <b>Ratchet straps and tying down loads</b> SOP.', 'Davin\'s forklift licence is on his file; only Davin drives the forklift.']],
     ['43', 'Dec 2026', ['<b>Team</b> tab: SOPs and training records for every machine and task (edit every word, with versions), a page for each person with their signed copies saved to their Drive folder, a matrix of who can use what, licences, wall covers, the training and SOP manual, and authorised operator lists.', 'People and training has moved from Health and safety into Team.']],

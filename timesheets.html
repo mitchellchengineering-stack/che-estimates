@@ -658,6 +658,7 @@ async function submitPin() {
     S.leave = r.leave || []; S.leavePending = r.leavePending || 0; S.accountsEmail = r.accountsEmail || ''; S.leaveAll = null;
     S.lastActive = Date.now();
     S.view = S.me.role === 'Admin' ? 'admin' : 'worker';
+    if (S.me.role === 'Admin' && /[?&]tab=leave/.test(location.search)) { S.tab = 'leave'; window.scrollTo(0, 0); render(); try { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; } catch (e2) { /* fine */ } }
     window.scrollTo(0, 0); render();
   } catch (e) {
     busy('');

@@ -1,6 +1,14 @@
 # CH Engineering Estimates
 
-## Latest update (version 45): home page
+## Latest update (version 46): HR tab and employment agreements
+
+1. **Upload all the files** (including hr.js, hrcontracts.js, timesheets.html, index.html and version.json) and commit. No script changes.
+2. **Have an employment lawyer check the two agreements** before you use them (HR > Contracts > open one > Preview PDF).
+3. Add each person's address, phone and email in **HR > People > Edit details**, so their agreements fill in.
+
+---
+
+## Earlier update (version 45): home page
 
 1. **Upload all the files** (including app.js, app.css, index.html and version.json) and commit.
 
