@@ -37,7 +37,7 @@
   App.renderNav = () => {
     const r = App.route(); const due = st.data ? App.Track.due().length + (App.ManualFU ? App.ManualFU.due().filter(App.ManualFU.mine).length : 0) : 0;
     const sdue = st.data && App.Sales && App.Sales.S.loadedAt && !App.Sales.S.error ? (() => { const x = App.Sales.summary(); return x.overdue.length + x.today.length + App.Sales.waiting().length; })() : 0;
-    const active = r.name === 'e' ? 'tracker' : r.name === 'new' ? '' : r.name === 'job' ? 'production' : r.name;
+    const active = r.name === 'e' ? 'tracker' : r.name === 'new' ? 'tracker' : r.name === 'job' ? 'production' : r.name;
     document.getElementById('nav').innerHTML = NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${active === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span>${k === 'followups' && due ? `<em class="badge">${due}</em>` : ''}${k === 'sales' && sdue ? `<em class="badge">${sdue}</em>` : ''}</a>`).join('');
     const me = st.data ? st.me() : null;
     document.getElementById('side-foot').innerHTML = me ? `<span class="av" aria-hidden="true">${e((me.name || '?')[0].toUpperCase())}</span><span><b>${e(me.name)}</b><small>${st.mode === 'drive' ? 'Saved to Google Drive' : 'Saving in this browser'}</small></span>` : '';
@@ -102,12 +102,12 @@
     const r = App.route(); const main = document.getElementById('main');
     const y = window.scrollY;
     let html = '', mount = null;
-    if (r.name === 'new') {
+    if (r.name === 'new' && r.a) {
       const est = st.newEstimate(r.a === 'ft' ? 'ft' : r.a === 'items' ? 'items' : 'general', !!App.state.practice);
       if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
-    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b] }[r.name] || ['home'];
+    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b], new: ['newEst'] }[r.name] || ['home'];
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
@@ -181,6 +181,16 @@
   };
 
   /* ---------- Home ---------- */
+  /* Create an estimate: choose General, Full frame and truss, or Itemised (the batten estimate stays in Battens) */
+  App.views.newEst = () => {
+    const templates = st.data.templates.filter(t => !t.deleted);
+    const ic = { general: '<path d="M6 22L24 10l18 12"/><path d="M10 20v20h28V20"/><path d="M16 40V28h16v12M16 32h16M16 36h16"/>', ft: '<path d="M4 22L24 8l20 14"/><path d="M9 19v21h30V19"/><path d="M15 40V27h8v13M29 27h5v5h-5z"/><path d="M14 22l10-7 10 7"/>', items: '<path d="M17 14h22M17 24h22M17 34h22"/><circle cx="10" cy="14" r="1.6"/><circle cx="10" cy="24" r="1.6"/><circle cx="10" cy="34" r="1.6"/>' };
+    const card = (k, t, d, x) => `<a class="ne-card" href="#/new/${k}"><span class="ne-top"><span class="ne-ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ic[k]}</svg></span><span class="ne-go" aria-hidden="true">→</span></span><span class="ne-t"><b>${t}</b><span>${d}</span></span><span class="ne-x">${x}</span></a>`;
+    return `<div class="home-min"><div class="page-head"><div><p class="sub" style="margin:0 0 6px">${App.state.practice ? 'Practice mode: this will be a TEST estimate' : `Next number ${e(st.numberFor(st.yy(), st.nextSeq(st.yy())))}`}</p><h1>Create an estimate</h1></div></div>
+      <p class="ne-q">Choose the kind of estimate.</p>
+      <div class="ne-cards">${card('general', 'General', 'Garages, sheds, cabins', 'Steel from Pricing, your workings, and the floor plan and 3D views from CH FramePro.')}${card('ft', 'Full frame and truss', 'Houses and bigger jobs', 'Walls, trusses and floor panels, the specification, and the full estimate.')}${card('items', 'Itemised', 'Lengths, screws, drawings, anything else', 'Lines with qty and rate, from Pricing or the price list.')}</div>
+      ${templates.length ? `<div class="ne-tpl"><label for="ne-t">Or start from a template</label><select id="ne-t" data-act-change="startTemplate"><option value="">Choose a template…</option>${templates.map(t => `<option value="${e(t.id)}">${e(t.name)} (${t.type === 'ft' ? 'F&T' : 'General'})</option>`).join('')}</select></div>` : ''}</div>`;
+  };
   App.views.home = () => {
     const jobs = App.Jobs.list(); const today = App.today(); const wk = App.weekStart(today);
     const me = st.me(); const hr = new Date().getHours(); const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
@@ -221,9 +231,9 @@
     const rows = App.Jobs.timelineRows(days);
     const kpi = (l, v, sub, dark) => `<div class="statcard ${dark ? 'dark' : ''}"><p class="l">${l}</p><p class="v">${v}</p><p class="s">${sub}</p></div>`;
     const templates = st.data.templates.filter(t => !t.deleted);
-    return `<div class="page-head"><div><p class="sub" style="margin:0 0 6px;font-weight:700">${greet}, ${e(me.name)}. ${App.fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Dashboard</h1></div>
+    return `<div class="home-min"><div class="page-head"><div><p class="sub" style="margin:0 0 6px;font-weight:700">${greet}, ${e(me.name)}. ${App.fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Dashboard</h1></div>
       <div class="head-actions"><button class="brief-btn" data-act="briefOpen"><span class="sun" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></span><span><b>Morning brief</b><em>Your day at a glance</em></span></button></div></div>
-    <div class="statcards six">
+    <div class="statcards six figs">
       ${kpi('Quoted this month', App.money(sum(sentM), 0), `${sentM.length} sent, ${App.money(sum(waiting), 0)} waiting`, true)}
       ${kpi('Accepted this month', App.money(sum(wonM), 0), target ? `${Math.round(sum(wonM) / target * 100)}% of ${App.money(target, 0)} target` : `${wonM.length} job${wonM.length === 1 ? '' : 's'} won`)}
       ${kpi('In production', `${live.length} job${live.length === 1 ? '' : 's'}`, `${App.money(live.reduce((t, j) => t + st.totals(j).sub, 0), 0)} of work`)}
@@ -231,16 +241,8 @@
       ${salesOn ? kpi('Hot leads', ssm.hot.length, `${ssm.newM.length} new this month`) : (App.Money ? kpi('Owed to us', App.money(App.Money.total(), 0), (() => { const o = App.Money.owed(); const ov = o.filter(x => x.overdue).length; return `${o.length} invoice${o.length === 1 ? '' : 's'}${ov ? `, ${ov} overdue` : ''}`; })()) : kpi('Deposits outstanding', App.money(depOut.reduce((t, j) => t + st.totals(j).deposit, 0), 0), `${depOut.length} job${depOut.length === 1 ? '' : 's'}`))}
       ${kpi('Coils in stock', cs ? cs.ins.length : '-', cs ? C.kg(cs.ins.reduce((t, c) => t + c.weight, 0)) : '<a href="#/coils">Sign in to coils</a>')}
     </div>
-    <section class="hero hero-sm">
-      <svg class="roof" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 110 L300 18 L600 110" fill="none" stroke="#15171a" stroke-width="14"></path><rect x="420" y="0" width="22" height="46" fill="#15171a"></rect></svg>
-      <div class="hero-text"><h2>Create an estimate</h2><p class="next">${App.state.practice ? 'Practice mode is on, so this will be a <b>TEST</b> estimate' : `Next number <b>${e(st.numberFor(st.yy(), st.nextSeq(st.yy())))}</b>`}</p></div>
-      <div class="hero-choices">
-        <a class="choice" href="#/new/general"><span class="ct"><b>General</b><span class="arrow" aria-hidden="true">→</span></span><span>Garages, sheds, cabins</span></a>
-        <a class="choice dark" href="#/new/ft"><span class="ct"><b>Full frame and truss</b><span class="arrow" aria-hidden="true">→</span></span><span>Houses and bigger jobs</span></a>
-        <a class="choice" href="#/new/items"><span class="ct"><b>Itemised</b><span class="arrow" aria-hidden="true">→</span></span><span>Anything else: lengths, screws, drawings</span></a>
-      </div>
-      ${templates.length ? `<label class="fld inline tpl-pick"><span>Or start from a template</span><select data-act-change="startTemplate"><option value="">Choose a template…</option>${templates.map(t => `<option value="${e(t.id)}">${e(t.name)} (${t.type === 'ft' ? 'F&T' : 'General'})</option>`).join('')}</select></label>` : ''}
-    </section>
+    <a class="est-band" href="#/new"><svg class="roof" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 110 L300 18 L600 110" fill="none" stroke="#15171a" stroke-width="14"></path><rect x="420" y="0" width="22" height="46" fill="#15171a"></rect></svg>
+      <b>Create an estimate</b><span class="nx">${App.state.practice ? 'Practice mode: this will be a <b>TEST</b> estimate' : `Next number ${e(st.numberFor(st.yy(), st.nextSeq(st.yy())))}`}</span><span class="sp"></span><span class="go">Create an estimate <span aria-hidden="true">→</span></span></a>
     <div class="hub2">
       <section class="card" style="margin:0"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Needs you</h3>${needs.length ? `<span class="tag bad">${needs.length}</span>` : ''}</div>
         ${needs.length ? needs.slice(0, 8).map(App.Track.alertHtml).join('') : '<p class="hint">All caught up. Nothing needs you right now.</p>'}</section>
@@ -260,7 +262,7 @@
       <section class="snap"><h3>Waiting on a reply<em>${App.money(sum(waiting), 0)}</em></h3>
         ${waiting.slice(0, 4).map(x => `<a class="kvr2" href="#/e/${x.id}"><span><b>${e(x.number)}</b> ${e(x.client.company || x.client.name)}<span class="hint" style="display:block">${x.sentDate ? (App.daysBetween(x.sentDate, today) ? `Sent ${App.daysBetween(x.sentDate, today)} day${App.daysBetween(x.sentDate, today) === 1 ? '' : 's'} ago` : 'Sent today') : ''}${x.openedAt ? ', opened' : ''}</span></span><b>${App.money(st.totals(x).sub, 0)}</b></a>`).join('') || '<p class="hint">Nothing waiting.</p>'}<a class="more" href="#/followups">Follow-ups</a></section>
     </div>
-`;
+</div>`;
   };
   App.views.home.mount = () => {
     const jobs = [];
@@ -273,6 +275,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['45', 'Dec 2026', ['A cleaner <b>home page</b>: plain figures, a slim Create an estimate band, and quieter panels.', '<b>Create an estimate</b> opens a page to choose General, Full frame and truss or Itemised (and templates).']],
     ['44', 'Dec 2026', ['Team: <b>Loading and unloading trucks</b> rewritten for A-frames (two people per frame, a spotter watching the load), and a new <b>Ratchet straps and tying down loads</b> SOP.', 'Davin\'s forklift licence is on his file; only Davin drives the forklift.']],
     ['43', 'Dec 2026', ['<b>Team</b> tab: SOPs and training records for every machine and task (edit every word, with versions), a page for each person with their signed copies saved to their Drive folder, a matrix of who can use what, licences, wall covers, the training and SOP manual, and authorised operator lists.', 'People and training has moved from Health and safety into Team.']],
     ['42', 'Dec 2026', ['<b>Print raking angle sheet</b> is now on every batten job, even without raking ceilings ticked, in case it changes on site.', 'The "new version is ready" message only shows when there really is a newer version.']],

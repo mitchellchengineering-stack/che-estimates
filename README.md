@@ -1,6 +1,12 @@
 # CH Engineering Estimates
 
-## Latest update (version 44)
+## Latest update (version 45): home page
+
+1. **Upload all the files** (including app.js, app.css, index.html and version.json) and commit.
+
+---
+
+## Earlier update (version 44)
 
 1. **Upload all the files** (including team.js, teamseed.js, app.css, index.html and version.json) and commit.
 2. If you haven't edited the truck SOP or the induction yet, they update by themselves. If you have, your version is kept.
