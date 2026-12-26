@@ -1,6 +1,18 @@
 # CH Engineering Estimates
 
-## Latest update (version 38): combined timesheet PDF
+## Latest update (version 39): leave requests, more estimate attachments
+
+1. **Upload all the files** (including timesheets.html, timesheets.js, estimate.js and version.json) and commit.
+2. **Update the timesheet script** (needed for leave and for saving the new PDF):
+   1. Open the **CH Timesheets** spreadsheet, then **Extensions > Apps Script**.
+   2. Select everything in the code, delete it, and paste in **Code-timesheets.gs**. Click **Save**.
+   3. In the function list at the top, choose **setup** and click **Run**. Google asks for permission (it now sends the leave emails): click through and allow it. This also adds the **Leave** sheet.
+   4. Click **Deploy > Manage deployments >** the pencil **> Version: New version > Deploy**. Keep it the same deployment, so the link doesn't change.
+3. In **Timesheets** (signed in as an admin), go to **Settings** and enter **Susannah's email** under Leave requests, then **Save**.
+
+---
+
+## Earlier update (version 38): combined timesheet PDF
 
 1. **Upload all the files** (including timesheets.js, app.css and version.json) and commit.
 

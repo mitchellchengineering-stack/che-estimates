@@ -26,8 +26,39 @@
         <p class="hint">Your Gmail signature is added after "Cheers,".${opts.buttonLink ? ` A yellow <b>${e(opts.buttonLabel || 'Accept')}</b> button is added just above it.` : ''}</p>
         ${opts.attachEstimate ? `<label class="check"><input type="checkbox" id="m-est" checked> Attach the estimate PDF</label>` : ''}
         ${brochure && opts.attachBrochure !== undefined ? `<label class="check"><input type="checkbox" id="m-bro" ${opts.attachBrochure ? 'checked' : ''}> Attach ${e(S().emails.brochureName || 'brochure')}</label>` : ''}
-        ${(opts.extra || []).map(a => `<p class="hint">Attached: ${e(a.name)}</p>`).join('')}`,
+        ${(opts.extra || []).map(a => `<p class="hint">Attached: ${e(a.name)}</p>`).join('')}
+        ${opts.est ? `<div class="m-att"><div class="row" style="justify-content:space-between"><b>More attachments</b><span class="hint" id="m-att-size"></span></div><div id="m-att-list"></div>
+          <div class="m-att-add"><label class="m-drop" id="m-drop">Drop files here, or click to add (PDF, photos, DWG, anything)<input type="file" id="m-att-file" multiple hidden></label><button class="btn" type="button" id="m-att-folder">From the job folder</button></div>
+          <p class="hint">New files are saved to the job's folder in Drive (Sent with estimates), so everything stays together.</p></div>` : ''}`,
         { wide: true, actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn primary" id="m-send">Send email</button>` });
+      /* extra files: new ones from the computer, or ones already in the job's folder */
+      const more = [];
+      const kb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+      const ext = n => (String(n).split('.').pop() || '').slice(0, 4).toUpperCase();
+      const drawMore = () => {
+        const box = m.querySelector('#m-att-list'); if (!box) return;
+        box.innerHTML = more.map((a, i) => `<div class="m-att-row"><span class="m-att-ic">${e(ext(a.name))}</span><span class="m-att-n"><b>${e(a.name)}</b><span class="hint">${kb(a.size)} · ${a.driveId ? 'from the job folder' : 'new, saved to the job folder'}</span></span><button class="icon-btn" type="button" data-rm="${i}" aria-label="Remove ${e(a.name)}">✕</button></div>`).join('');
+        const tot = more.reduce((t, a) => t + (a.size || 0), 0);
+        const sz = m.querySelector('#m-att-size'); if (sz) { sz.textContent = more.length ? `${kb(tot)} added (Gmail's limit is about 25 MB in all)` : ''; sz.classList.toggle('err-t', tot > 22 * 1048576); }
+        box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { more.splice(+b.dataset.rm, 1); drawMore(); });
+      };
+      const addFiles = files => { [...files].forEach(f => more.push({ name: f.name, size: f.size, file: f, mime: f.type || 'application/octet-stream' })); drawMore(); };
+      const fi = m.querySelector('#m-att-file'); if (fi) fi.onchange = () => { addFiles(fi.files); fi.value = ''; };
+      const drop = m.querySelector('#m-drop');
+      if (drop) { ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, ev => { ev.preventDefault(); drop.classList.add('on'); })); ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, ev => { ev.preventDefault(); drop.classList.remove('on'); })); drop.addEventListener('drop', ev => addFiles(ev.dataTransfer.files)); }
+      const fb = m.querySelector('#m-att-folder');
+      if (fb) fb.onclick = async () => {
+        const pick = document.createElement('div'); pick.className = 'm-pick'; pick.innerHTML = '<p class="hint">Looking in the job folder…</p>'; fb.parentNode.after(pick);
+        try {
+          const root = await st.jobFolder(opts.est); const top = await App.G.list(root);
+          const subs = top.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
+          let files = top.filter(f => f.mimeType !== 'application/vnd.google-apps.folder').map(f => Object.assign(f, { where: '' }));
+          for (const sf of subs.slice(0, 12)) { try { (await App.G.list(sf.id)).filter(f => f.mimeType !== 'application/vnd.google-apps.folder').forEach(f => files.push(Object.assign(f, { where: sf.name }))); } catch (er) { /* skip */ } }
+          files = files.filter(f => !/^application\/vnd\.google-apps/.test(f.mimeType)).sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+          pick.innerHTML = files.length ? `<div class="m-pick-list">${files.map((f, i) => `<label class="check"><input type="checkbox" data-pi="${i}" ${more.some(x => x.driveId === f.id) ? 'checked' : ''}> ${e(f.name)} <span class="hint">${f.where ? e(f.where) + ' · ' : ''}${kb(App.num(f.size))}</span></label>`).join('')}</div><button class="btn small primary" type="button" id="m-pick-ok">Add these</button>` : '<p class="hint">There are no files in this job\'s folder yet.</p>';
+          const ok = pick.querySelector('#m-pick-ok'); if (ok) ok.onclick = () => { pick.querySelectorAll('[data-pi]').forEach(cb => { const f = files[+cb.dataset.pi]; const has = more.findIndex(x => x.driveId === f.id); if (cb.checked && has < 0) more.push({ name: f.name, size: App.num(f.size), driveId: f.id, mime: f.mimeType }); if (!cb.checked && has >= 0) more.splice(has, 1); }); pick.remove(); drawMore(); };
+        } catch (er) { pick.innerHTML = `<p class="hint">${e(er.message)}</p>`; }
+      };
       m.querySelector('#m-send').onclick = async ev => {
         const b = ev.target; b.disabled = true; b.textContent = 'Sending…';
         try {
@@ -35,6 +66,21 @@
           if (opts.attachEstimate && m.querySelector('#m-est').checked) {
             const blob = await App.Est.savePdf(opts.est);
             atts.push({ name: `${st.displayNumber(opts.est)} Estimate.pdf`, mime: 'application/pdf', base64: await App.blobToBase64(blob) });
+          }
+          if (more.length) {
+            const tot = more.reduce((t, a) => t + (a.size || 0), 0);
+            if (tot > 24 * 1048576) throw new Error('Those attachments are over Gmail\'s 25 MB limit. Remove some, or share a Drive link instead.');
+            let folder = null;
+            for (const a of more) {
+              let blob = a.file;
+              if (a.driveId) blob = await App.G.getBlob(a.driveId);
+              else {
+                folder = folder || await App.G.folder('Sent with estimates', await st.jobFolder(opts.est));
+                try { await App.G.uploadOrReplace({ name: a.name, parent: folder, blob: a.file, mime: a.mime }); } catch (er) { /* still attach it */ }
+              }
+              atts.push({ name: a.name, mime: a.mime || blob.type || 'application/octet-stream', base64: await App.blobToBase64(blob) });
+            }
+            if (opts.est) st.log(opts.est, `Emailed with ${more.length} extra attachment${more.length === 1 ? '' : 's'}: ${more.map(a => a.name).join(', ')}`);
           }
           if (m.querySelector('#m-bro') && m.querySelector('#m-bro').checked) {
             const bb = await App.G.getBlob(brochure);

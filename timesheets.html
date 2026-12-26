@@ -232,6 +232,12 @@ body.embed header.top .logo, body.embed header.top .logo-text{display:none} body
 body.embed{background:transparent}
 body.embed .gate{min-height:auto;padding-top:40px}
 </style>
+
+<style id="fw-leave">
+.lpanel{margin-top:18px} .llist{list-style:none;margin:8px 0 0;padding:0} .lrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)} .lrow > div{flex:1;min-width:0}
+.lstat{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;white-space:nowrap} .lstat.wait{background:#fdf0d8;color:#8a4b00} .lstat.ok{background:#e2f2e6;color:#1e6b31} .lstat.no{background:#f3f3f0;color:#6f6f68}
+.lbtns{display:flex;gap:6px} .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px} .lwarn{background:#fff4c7} .sm{font-size:13px}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -486,13 +492,14 @@ const VIEWS = {
       <span class="blank"></span><button data-action="pinKey" data-k="0">0</button><button data-action="pinBack" aria-label="Delete">⌫</button></div></div>
     <p><button class="link" data-action="toSignin">Back</button></p></div>`,
   worker: () => topbar(`<span class="who">${esc(S.me.name)}</span><button class="btn ghost sm" data-action="signout">Sign out</button>`)
-    + hero({ totals: totals(S.me.id) }) + `<main class="wrap">${weeksHtml(S.me.id, false)}</main>`,
+    + hero({ totals: totals(S.me.id) }) + `<main class="wrap">${weeksHtml(S.me.id, false)}${myLeaveHtml()}</main>`,
   admin: () => {
     const head = topbar(`<span class="who">${esc(S.me.name)}</span><button class="btn ghost sm" data-action="lock">Lock</button>`)
-      + `<div class="tabs-wrap"><nav class="tabs">${[['times', 'Timesheets'], ['people', 'People'], ['settings', 'Settings']].map(([k, l]) =>
+      + `<div class="tabs-wrap"><nav class="tabs">${[['times', 'Timesheets'], ['leave', 'Leave' + (S.leavePending ? ` (${S.leavePending})` : '')], ['people', 'People'], ['settings', 'Settings']].map(([k, l]) =>
         `<button data-action="tab" data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav></div>`;
     if (S.tab === 'people') return head + peopleHtml();
     if (S.tab === 'settings') return head + settingsHtml();
+    if (S.tab === 'leave') return head + leaveAdminHtml();
     if (S.workerId) {
       const p = S.f.people.find(x => x.id === S.workerId);
       return head + `<div class="back-row"><button class="btn ghost sm" data-action="backToList">‹ All workers</button></div>`
@@ -551,9 +558,37 @@ function settingsHtml() {
     <section class="panel"><h2>Fortnight view</h2>
       <p class="muted">Weekends are hidden unless this is on. A weekend with times entered always shows.</p>
       <label class="switch"><input type="checkbox" data-action="toggleWeekends" ${S.f.showWeekends ? 'checked' : ''}>Show weekends</label></section>
+    <section class="panel"><h2>Leave requests</h2><p class="muted">Leave requests are emailed here, with Approve and Decline buttons.</p>
+      <label class="field"><span>Accounts email</span><input id="set-acc" type="email" value="${esc(S.accountsEmail || '')}" placeholder="e.g. susannah@…"></label>
+      <button class="btn" data-action="saveAccounts" style="margin-top:8px">Save</button></section>
     <section class="panel"><h2>Your PIN</h2><p class="muted">The admin view locks itself after 15 minutes without use.</p>
       <button class="btn" data-action="changePin">Change my PIN</button></section></main>`;
 }
+
+/* ---------- leave ---------- */
+const LEAVE_TYPES = [['annual', 'Annual leave'], ['lwop', 'Leave without pay'], ['bereavement', 'Bereavement'], ['other', 'Other']];
+const LSTAT = { pending: ['Waiting', 'wait'], approved: ['Approved', 'ok'], declined: ['Declined', 'no'], cancelled: ['Cancelled', 'no'] };
+function lRange(a, b) { return a === b ? `${dayInfo(a).day} ${dayInfo(a).short} ${dayInfo(a).year}` : `${dayInfo(a).short} to ${dayInfo(b).short} ${dayInfo(b).year}`; }
+function leaveRow(l, mine) {
+  return `<li class="lrow"><div><b>${esc(l.typeLabel)}, ${l.days} day${l.days === 1 ? '' : 's'}</b>${mine ? '' : ` <span class="muted">· ${esc(l.name)}</span>`}<div class="muted">${esc(lRange(l.from, l.to))}${l.note ? ` · "${esc(l.note)}"` : ''}${l.decidedBy && l.status !== 'pending' ? ` · ${esc(l.status)} by ${esc(l.decidedBy)}` : ''}</div></div>
+    <span class="lstat ${LSTAT[l.status][1]}">${LSTAT[l.status][0]}</span>${mine && l.status === 'pending' ? `<button class="btn ghost sm" data-action="leaveCancel" data-id="${l.id}">Cancel</button>` : ''}</li>`;
+}
+function myLeaveHtml() {
+  const list = S.leave || [];
+  return `<section class="panel lpanel"><div class="panel-head"><h2>My leave</h2><button class="btn primary sm" data-action="leaveApply">Apply for leave</button></div>
+    ${list.length ? `<ul class="llist">${list.map(l => leaveRow(l, true)).join('')}</ul>` : '<p class="muted">No leave requests yet.</p>'}</section>`;
+}
+function leaveAdminHtml() {
+  const d = S.leaveAll || { pending: [], upcoming: [], recent: [] };
+  const pend = d.pending.map(l => `<li class="lrow"><div><b>${esc(l.name)}</b> · ${esc(l.typeLabel)}, ${l.days} day${l.days === 1 ? '' : 's'}<div class="muted">${esc(lRange(l.from, l.to))}${l.note ? ` · "${esc(l.note)}"` : ''} · asked ${esc(l.requested)}</div></div>
+    ${l.personId === S.me.id ? '<span class="muted sm">Waiting for accounts or another admin</span>' : `<span class="lbtns"><button class="btn ghost sm" data-action="leaveDecide" data-id="${l.id}" data-d="decline">Decline</button><button class="btn primary sm" data-action="leaveDecide" data-id="${l.id}" data-d="approve">Approve</button></span>`}</li>`).join('');
+  return `<main class="wrap">${d.accountsEmail ? '' : '<div class="panel lwarn">Add the accounts email in Settings so leave requests are emailed for approval.</div>'}
+    <section class="panel"><h2>Waiting for approval</h2>${pend ? `<ul class="llist">${pend}</ul>` : '<p class="muted">Nothing waiting.</p>'}<p class="muted sm">${d.accountsEmail ? `Requests are also emailed to ${esc(d.accountsEmail)} to approve or decline.` : ''}</p></section>
+    <section class="panel"><h2>Coming up</h2>${d.upcoming.length ? `<ul class="llist">${d.upcoming.map(l => leaveRow(l, false)).join('')}</ul>` : '<p class="muted">No approved leave coming up.</p>'}</section>
+    ${myLeaveHtml()}
+    ${d.recent.length ? `<section class="panel"><h2>Recently</h2><ul class="llist">${d.recent.map(l => leaveRow(l, false)).join('')}</ul></section>` : ''}</main>`;
+}
+function workdayCount(a, b) { let n = 0; if (!a || !b || b < a) return 0; for (let d = a; d <= b;) { const w = dayInfo(d).dow; if (w !== 0 && w !== 6 && !(S.f && S.f.holidays && S.f.holidays[d])) n++; const x = pd(d); x.setUTCDate(x.getUTCDate() + 1); d = x.toISOString().slice(0, 10); } return n; }
 
 function render() {
   const y = window.scrollY;
@@ -606,6 +641,7 @@ async function submitPin() {
     const r = await api('login');
     busy('');
     S.me = r.me; S.f = r.fortnight; S.drafts = {}; S.workerId = null; S.tab = 'times'; S.people = null;
+    S.leave = r.leave || []; S.leavePending = r.leavePending || 0; S.accountsEmail = r.accountsEmail || ''; S.leaveAll = null;
     S.lastActive = Date.now();
     S.view = S.me.role === 'Admin' ? 'admin' : 'worker';
     window.scrollTo(0, 0); render();
@@ -653,6 +689,20 @@ async function logoData() {
 window.TSBridge = { fortnight: () => S.f, isAdmin: () => !!(S.me && S.me.role === 'Admin'), hasDrafts: () => Object.keys(S.drafts || {}).length > 0, exportNow: () => doExport() };
 async function doExport() {
   closeModal();
+  let fwx = null; try { fwx = window.parent !== window && window.parent.App && window.parent.App.Timesheets; } catch (e) { fwx = null; }
+  if (fwx && fwx.make) {
+    let made = null, res = null;
+    const ok = await run('Making the PDF and saving it to Drive…', async () => {
+      made = await fwx.make(JSON.parse(JSON.stringify(S.f)));
+      res = await api('exportPdf', { start: S.f.start, pdf: made.base64 });
+    });
+    if (!ok) return;
+    S.f.pdfSaved = true; fwx.download(made);
+    render();
+    modal(`<h3>PDF saved</h3><p>It's downloaded and saved in Drive as <b>${esc(res.fileName)}</b>${res.fromFramework ? '' : ' (the timesheet script needs updating to save the new style, see Framework\'s README)'}.</p>
+      <div class="m-actions"><a class="btn ghost" href="${esc(res.url)}" target="_blank" rel="noopener">Open in Drive</a><button class="btn ghost" data-action="closeModal">Done</button><button class="btn primary" onclick="document.getElementById('layer').innerHTML='';window.parent.App.Timesheets.send()">Send to accounts</button></div>`);
+    return;
+  }
   let result;
   const ok = await run('Making the PDF and saving it to Drive…', async () => { result = await api('exportPdf', { start: S.f.start, logo: await logoData() }); });
   if (!ok) return;
@@ -695,6 +745,42 @@ function personModal(person, role) {
 
 /* ---------- actions ---------- */
 const ACTIONS = {
+  leaveApply: () => {
+    modal(`<h3>Apply for leave</h3><div class="form">
+      <label class="field"><span>Type</span><select id="lv-type">${LEAVE_TYPES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+      <div class="lgrid"><label class="field"><span>First day</span><input id="lv-from" type="date"></label><label class="field"><span>Last day</span><input id="lv-to" type="date"></label></div>
+      <p class="muted" id="lv-days">Pick the dates.</p>
+      <label class="field"><span>Note (optional)</span><textarea id="lv-note" rows="2"></textarea></label><p class="m-err" id="lv-err"></p></div>
+      <div class="m-actions"><button class="btn ghost" data-action="closeModal">Cancel</button><button class="btn primary" data-action="leaveSend">Send request</button></div>`);
+    const upd = () => { const a = $('#lv-from').value, b = $('#lv-to').value || a; const n = workdayCount(a, b); $('#lv-days').innerHTML = a ? `<b>${n} working day${n === 1 ? '' : 's'}</b> (weekends and public holidays aren't counted)` : 'Pick the dates.'; };
+    $('#lv-from').addEventListener('change', () => { if (!$('#lv-to').value || $('#lv-to').value < $('#lv-from').value) $('#lv-to').value = $('#lv-from').value; upd(); });
+    $('#lv-to').addEventListener('change', upd);
+  },
+  leaveSend: async () => {
+    const from = $('#lv-from').value, to = $('#lv-to').value || from;
+    if (!from) { $('#lv-err').textContent = 'Pick the first day.'; return; }
+    let r; const ok = await run('Sending…', async () => { r = await api('requestLeave', { type: $('#lv-type').value, from, to, note: $('#lv-note').value.trim() }); });
+    if (!ok) return;
+    S.leave = r.leave; closeModal(); render();
+    toast(r.emailed ? 'Request sent to accounts' : 'Request saved. The office will see it on the Leave tab.');
+    if (S.me.role === 'Admin' && S.tab === 'leave') { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; render(); }
+  },
+  leaveCancel: async (el) => {
+    let r; const ok = await run('Cancelling…', async () => { r = await api('cancelLeave', { id: el.dataset.id }); });
+    if (ok) { S.leave = r.leave; if (S.tab === 'leave' && S.me.role === 'Admin') { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; } render(); toast('Request cancelled'); }
+  },
+  leaveDecide: async (el) => {
+    let r; const ok = await run(el.dataset.d === 'approve' ? 'Approving…' : 'Declining…', async () => { r = await api('decideLeave', { id: el.dataset.id, decision: el.dataset.d }); });
+    if (!ok) return;
+    S.leaveAll = r; S.leavePending = r.pending.length;
+    if (el.dataset.d === 'approve') { try { S.f = (await api('fortnight')).fortnight; } catch (e) { /* fine */ } }
+    render(); toast(el.dataset.d === 'approve' ? 'Approved. It\'s on the timesheet.' : 'Declined');
+  },
+  saveAccounts: async () => {
+    const v = $('#set-acc').value.trim();
+    const ok = await run('Saving…', async () => { await api('saveSettings', { accountsEmail: v }); });
+    if (ok) { S.accountsEmail = v; toast('Saved'); }
+  },
   reload: () => boot(),
   closeModal: () => closeModal(),
   adminList: () => { S.view = 'admins'; render(); },
@@ -719,6 +805,7 @@ const ACTIONS = {
     if (!okToLeave()) return;
     S.drafts = {}; S.tab = el.dataset.tab; S.workerId = null; window.scrollTo(0, 0); render();
     if (S.tab === 'people') { await run('Loading…', async () => { S.people = (await api('people')).people; }); render(); }
+    if (S.tab === 'leave') { await run('Loading…', async () => { S.leaveAll = await api('leaveList'); S.leavePending = S.leaveAll.pending.length; S.leave = (await api('myLeave')).leave; }); render(); }
   },
   openWorker: (el) => { S.workerId = el.dataset.id; window.scrollTo(0, 0); render(); },
   backToList: () => { if (!okToLeave()) return; S.drafts = {}; S.workerId = null; window.scrollTo(0, 0); render(); },

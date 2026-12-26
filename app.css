@@ -1648,3 +1648,14 @@ body.fw main#main, body.fw #main { padding: 0 !important; margin: 0 !important; 
 .pg.minimal .dt.tstab tbody tr.k-bereavement td, .pg .dt.tstab tbody tr.k-bereavement td { background: #efe9f8 !important; } .pg.minimal .dt.tstab tbody tr.k-bereavement td.tse, .pg .dt.tstab tbody tr.k-bereavement td.tse { background: #7b57b5 !important; }
 .pg.minimal .dt.tstab tbody tr.k-other td, .pg .dt.tstab tbody tr.k-other td { background: #f3f3f0 !important; } .pg.minimal .dt.tstab tbody tr.k-other td.tse, .pg .dt.tstab tbody tr.k-other td.tse { background: #8a8780 !important; }
 .pg .dt.tstab .tse { width: 4px; padding: 0 !important; } .pg.minimal .dt.tstab tbody tr.tst-row td.tse { background: #f5f5f2 !important; } .pg .dt.tstab { border-collapse: separate; border-spacing: 0; }
+
+/* extra attachments in the email window */
+.m-att { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.m-att-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; }
+.m-att-ic { width: 38px; height: 34px; border-radius: 8px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 800; color: var(--ink-3); flex: none; }
+.m-att-n { flex: 1; min-width: 0; display: flex; flex-direction: column; } .m-att-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-att-add { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; flex-wrap: wrap; }
+.m-drop { flex: 1; min-width: 240px; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; padding: 8px 12px; border: 2px dashed #c9cdd1; border-radius: 12px; color: var(--ink-3); font-size: .88rem; font-weight: 600; cursor: pointer; }
+.m-drop.on { border-color: var(--ink); background: var(--soft); }
+.m-pick { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .m-pick-list { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.err-t { color: #b3261e; font-weight: 700; }

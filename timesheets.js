@@ -62,7 +62,10 @@
     });
     return { head: D.fullHead('Fortnight timesheet', range, [['Pay period', 'Wednesday to Tuesday'], ['Printed', App.fmtLong(App.today())]]), run: D.runHead('Fortnight timesheet', range), foot: D.footFull(false), flow, bottom: '', after, number: 'Timesheet' };
   };
-  /* called by the timesheet page when you export: download it, and file it in Drive (Timesheets) */
+  /* called by the timesheet page when you export: Framework makes the PDF, and the timesheet script saves it in "Time Sheet Pdf's" */
+  T.make = async f => { const blob = await App.Docs.toPdf(T.spec(f)); const name = `Timesheet ${f.start} to ${f.end || f.dates[f.dates.length - 1]}.pdf`; T.last = { blob, name, f, start: f.start }; return { name, base64: await App.blobToBase64(blob) }; };
+  T.download = () => { if (T.last) App.download(T.last.name, T.last.blob, 'application/pdf'); };
+  /* older timesheet scripts: download it, and file it in Framework's Drive (Timesheets) */
   T.pdf = async f => {
     const blob = await App.Docs.toPdf(T.spec(f)); const name = `Timesheet ${f.start} to ${f.end || f.dates[f.dates.length - 1]}.pdf`;
     T.last = { blob, name, f, start: f.start };
