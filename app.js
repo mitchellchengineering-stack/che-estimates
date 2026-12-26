@@ -6,6 +6,7 @@
     ['', 'Home', '<path d="M3 11l9-7 9 7v9H3z"/>'],
     ['tracker', 'Estimate tracker', '<path d="M4 6h16M4 12h16M4 18h10"/>'],
     ['jobs', 'Jobs', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'],
+    ['team', 'Team', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>'],
     ['timesheets', 'Timesheets', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
     ['clients', 'Clients', '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/>'],
     ['followups', 'Follow-ups', '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>'],
@@ -106,7 +107,7 @@
       if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
-    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'] }[r.name] || ['home'];
+    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b] }[r.name] || ['home'];
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
@@ -205,6 +206,7 @@
     if (App.Battens) App.Battens.needs().forEach(a => needs.push(a));
     if (App.Finish) App.Finish.needs().forEach(a => needs.push(a));
     if (App.Driver && App.Driver.needs) App.Driver.needs().forEach(a => needs.push(a));
+    if (App.Team && App.Team.needs) App.Team.needs().forEach(a => needs.push(a));
     if (App.OneOff) App.OneOff.needs().forEach(a => needs.push(a));
     if (App.Care && st.data) { const left = App.Care.setupLeft(); const me = S().users.find(u => (u.email || '').toLowerCase() === (st.me().email || '').toLowerCase()); if (left && (!me || me.admin !== false) && !App.Dismiss.is('setup-' + left)) needs.push({ lvl: 'blue', t: `Setup: ${left} thing${left === 1 ? '' : 's'} still to fill in`, s: 'So everything in the app works properly', b: 'Open checklist', href: '#/settings/setup' }); }
     if (SLs) SLs.needs().forEach(a => needs.push(a));
@@ -271,6 +273,8 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['44', 'Dec 2026', ['Team: <b>Loading and unloading trucks</b> rewritten for A-frames (two people per frame, a spotter watching the load), and a new <b>Ratchet straps and tying down loads</b> SOP.', 'Davin\'s forklift licence is on his file; only Davin drives the forklift.']],
+    ['43', 'Dec 2026', ['<b>Team</b> tab: SOPs and training records for every machine and task (edit every word, with versions), a page for each person with their signed copies saved to their Drive folder, a matrix of who can use what, licences, wall covers, the training and SOP manual, and authorised operator lists.', 'People and training has moved from Health and safety into Team.']],
     ['42', 'Dec 2026', ['<b>Print raking angle sheet</b> is now on every batten job, even without raking ceilings ticked, in case it changes on site.', 'The "new version is ready" message only shows when there really is a newer version.']],
     ['41', 'Dec 2026', ['<b>Raking angle sheet</b> for batten jobs with raking ceilings: 4 angles per sheet to draw and measure on site. Prints on its own, and with the measure sheet.', 'The old Axxis and NASH logo files are gone completely.']],
     ['40', 'Dec 2026', ['A <b>coil ID sheet</b> now prints as the last page of the factory checklist, for the machine operator to write down each coil used and hand to their supervisor. Also on its own: Coil ID sheet only.']],

@@ -1,6 +1,21 @@
 # CH Engineering Estimates
 
-## Latest update (version 42)
+## Latest update (version 44)
+
+1. **Upload all the files** (including team.js, teamseed.js, app.css, index.html and version.json) and commit.
+2. If you haven't edited the truck SOP or the induction yet, they update by themselves. If you have, your version is kept.
+
+---
+
+## Earlier update (version 43): Team tab
+
+1. **Upload all the files** (including team.js, teamseed.js, index.html and version.json) and commit. No script changes.
+2. Open **Team**: the SOPs, training records, induction checklist and PPE record are already there. Read through each one and edit anything that doesn't match how you work (Edit on each document).
+3. Add your people on **Team > People** (anyone already in Health and safety is there already).
+
+---
+
+## Earlier update (version 42)
 
 1. **Upload all the files** and commit. Make sure **index.html** and **version.json** both go up: they're what tell the app which version it is.
 

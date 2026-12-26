@@ -2,7 +2,7 @@
    Hazards, incidents and near misses, toolbox talks, people and training, checks, and hazardous substances. */
 (() => {
   const e = App.esc, A = App.actions, st = App.store, S = () => st.s();
-  const TABS = [['', 'Overview'], ['hazards', 'Hazards'], ['incidents', 'Incidents'], ['talks', 'Toolbox talks'], ['people', 'People and training'], ['checks', 'Checks'], ['substances', 'Substances']];
+  const TABS = [['', 'Overview'], ['hazards', 'Hazards'], ['incidents', 'Incidents'], ['talks', 'Toolbox talks'], ['people', 'People (now in Team)'], ['checks', 'Checks'], ['substances', 'Substances']];
   const RISK = ['High', 'Medium', 'Low'];
   const TYPES = ['Near miss', 'Injury', 'Damage', 'Dangerous incident'];
   const TICKETS = ['Site induction', 'Roll-former operator', 'Forklift (F endorsement)', 'First aid', 'HIAB / crane', 'Working at height'];
@@ -177,7 +177,8 @@
   };
 
   /* ---------- people and training ---------- */
-  H.people = () => {
+  H.people = () => `<section class="card"><h3>People and training have moved to Team</h3><p>Everyone's SOP sign-offs, training records, signed copies and licences are now in the <b>Team</b> tab, with the same people as before.</p><div class="row" style="gap:8px"><a class="btn primary" href="#/team/people">Open People in Team</a><a class="btn" href="#/team/licences">Licences</a></div></section>`;
+  H.peopleOld = () => {
     const ppl = live('staff'); const tickets = [...new Set(TICKETS.concat(ppl.flatMap(p => (p.tickets || []).map(t => t.name))))];
     const cell = (p, name) => { const t = (p.tickets || []).find(x => x.name === name); if (!t) return '<span class="hint">-</span>'; if (t.na) return '<span class="hint">Not needed</span>'; if (t.training) return '<span class="tag blue">In training</span>'; if (!t.expiry) return '<span class="tag ok">✓ Held</span>'; const d = App.daysBetween(App.today(), t.expiry); return d < 0 ? '<span class="tag bad">Expired</span>' : d <= 30 ? `<span class="tag warn">Expires in ${d} days</span>` : `<span class="tag ok">✓ to ${fdate(t.expiry)}</span>`; };
     return `<section class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">People and training</h3><button class="btn primary" data-act="personEdit">+ Add a person</button></div>
