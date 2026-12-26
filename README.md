@@ -1,6 +1,14 @@
 # CH Engineering Estimates
 
-## Latest update (version 47): FRAMECAD Structure detailing
+## Latest update (version 48): open jobs
+
+1. **Upload all the files** (including openjobs.js, oneoff.js, jobslist.js, index.html and version.json) and commit. No script changes.
+2. **Jobs > Open jobs > + New open job** to set up Pullman.
+3. Have your lawyer glance at the payment claim wording on the monthly schedule (it only appears when a supply agreement is ticked as signed).
+
+---
+
+## Earlier update (version 47): FRAMECAD Structure detailing
 
 1. **Upload all the files** (including framecad.js, estimate.js, helper.js, docs.js, jobs.js, index.html and version.json) and commit.
 2. Upload the CHE26161 detailing again on the estimate or job: it now reads.

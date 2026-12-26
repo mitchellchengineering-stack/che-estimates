@@ -34,27 +34,31 @@
   /* ---------- new or edit a one-off delivery ---------- */
   A.oneNew = () => O.form();
   A.oneEdit = el => O.form(O.get(el.dataset.id));
-  O.form = (x0) => {
-    const x = x0 ? App.clone(x0) : { lines: [{ desc: '', qty: '' }], date: App.today() };
+  O.form = (x0, preset) => {
+    const x = x0 ? App.clone(x0) : Object.assign({ lines: [{ desc: '', qty: '' }], date: App.today() }, preset || {});
+    const ojs = App.OpenJobs ? App.OpenJobs.list().filter(j => j.status !== 'closed') : [];
+    if (!x0 && x.openJobId) { const j = App.OpenJobs.get(x.openJobId); if (j) { x.customer = x.customer || `${j.number} ${j.name}`; x.site = x.site || j.site || ''; x.email = x.email || j.clientEmail || ''; } }
     const clients = (st.data.customers || []).filter(c => !c.deleted);
-    const lineRow = (l, i) => `<div class="one-line"><input data-l="${i}" data-f="desc" value="${e(l.desc || '')}" placeholder="What it is" aria-label="Item"><input data-l="${i}" data-f="qty" value="${e(l.qty ?? '')}" placeholder="Qty" inputmode="decimal" aria-label="Qty"><button class="icon-btn" data-del="${i}" aria-label="Remove line">✕</button></div>`;
-    const m = App.modal(x0 ? `Edit ${x0.num}` : 'New delivery', `<div class="grid2">${App.field('Customer', `<input id="oo-cust" value="${e(x.customer || '')}" list="oo-clients" autocomplete="off"><datalist id="oo-clients">${clients.map(c => `<option value="${e(c.company || c.name)}">`).join('')}</datalist>`)}${App.field('Contact name', `<input id="oo-contact" value="${e(x.contact || '')}">`)}
+    const lineRow = (l, i) => `<div class="one-line"><input data-l="${i}" data-f="desc" value="${e(l.desc || '')}" placeholder="What it is" aria-label="Item"><input data-l="${i}" data-f="qty" value="${e(l.qty ?? '')}" placeholder="Qty" inputmode="decimal" aria-label="Qty"><input data-l="${i}" data-f="unit" value="${e(l.unit || '')}" placeholder="Unit" aria-label="Unit"><input data-l="${i}" data-f="rate" value="${e(l.rate ?? '')}" placeholder="Sell price" inputmode="decimal" aria-label="Sell price each (optional)"><button class="icon-btn" data-del="${i}" aria-label="Remove line">✕</button></div>`;
+    const m = App.modal(x0 ? `Edit ${x0.num}` : 'New delivery', `${ojs.length ? `<div class="grid2">${App.field('Open job (optional)', `<select id="oo-oj"><option value="">Not for an open job</option>${ojs.map(j => App.opt(j.id, `${j.number} ${j.name}`, x.openJobId || '')).join('')}</select>`)}<p class="hint" style="align-self:end">Pick an open job and the lines go onto its running list when the docket is signed. Otherwise just type any job or customer name below.</p></div>` : ''}<div class="grid2">${App.field('Customer', `<input id="oo-cust" value="${e(x.customer || '')}" list="oo-clients" autocomplete="off"><datalist id="oo-clients">${clients.map(c => `<option value="${e(c.company || c.name)}">`).join('')}</datalist>`)}${App.field('Contact name', `<input id="oo-contact" value="${e(x.contact || '')}">`)}
       ${App.field('Phone', `<input id="oo-phone" type="tel" value="${e(x.phone || '')}">`)}${App.field('Email (for the signed docket)', `<input id="oo-email" type="email" value="${e(x.email || '')}">`)}</div>
       ${App.field('Delivery address', `<input id="oo-site" value="${e(x.site || '')}">`)}
       <div class="grid3">${App.field('Date', `<input id="oo-date" type="date" value="${e(x.date || App.today())}">`)}${App.field('Time (optional)', `<input id="oo-time" value="${e(x.time || '')}" placeholder="e.g. Morning">`)}${App.field('Driver (optional)', `<select id="oo-driver"><option value="">Any driver</option>${O.drivers().map(d => App.opt(d, d, x.driver)).join('')}</select>`)}</div>
-      <div class="fld"><span>What's on the load</span><div id="oo-lines">${x.lines.map(lineRow).join('')}</div><button class="btn small ghost" id="oo-add" type="button">+ Add a line</button></div>
+      <div class="fld"><span>What's on the load <em class="hint">(sell price is optional, used for open jobs)</em></span><div id="oo-lines">${x.lines.map(lineRow).join('')}</div><button class="btn small ghost" id="oo-add" type="button">+ Add a line</button></div>
       ${App.field('Note for the driver (optional)', `<input id="oo-note" value="${e(x.note || '')}" placeholder="e.g. Drop at the back of the section">`)}`,
       { wide: true, actions: `<button class="btn ghost" data-act="closeModal">Cancel</button>${x0 ? `<button class="btn ghost danger-text" id="oo-delete">Delete</button>` : ''}<button class="btn" id="oo-save">Save</button><button class="btn primary" id="oo-print">Save and print docket</button>` });
     const box = m.querySelector('#oo-lines');
-    const read = () => { x.lines = [...box.querySelectorAll('.one-line')].map(r => ({ desc: r.querySelector('[data-f="desc"]').value.trim(), qty: r.querySelector('[data-f="qty"]').value.trim() })); };
+    const read = () => { x.lines = [...box.querySelectorAll('.one-line')].map(r => ({ desc: r.querySelector('[data-f="desc"]').value.trim(), qty: r.querySelector('[data-f="qty"]').value.trim(), unit: r.querySelector('[data-f="unit"]').value.trim(), rate: r.querySelector('[data-f="rate"]').value.replace(/[$,]/g, '').trim() })); };
+    const ojSel = m.querySelector('#oo-oj'); if (ojSel) ojSel.onchange = () => { const j = App.OpenJobs.get(ojSel.value); if (!j) return; const set = (id, v) => { const el = m.querySelector(id); if (el && !el.value) el.value = v || ''; }; set('#oo-cust', `${j.number} ${j.name}`); set('#oo-site', j.site); set('#oo-email', j.clientEmail); };
     m.querySelector('#oo-add').onclick = () => { read(); x.lines.push({ desc: '', qty: '' }); box.innerHTML = x.lines.map(lineRow).join(''); box.querySelector('.one-line:last-child input').focus(); };
     box.addEventListener('click', ev => { const b = ev.target.closest('[data-del]'); if (!b) return; read(); x.lines.splice(+b.dataset.del, 1); if (!x.lines.length) x.lines.push({ desc: '', qty: '' }); box.innerHTML = x.lines.map(lineRow).join(''); });
     const c = m.querySelector('#oo-cust'); c.onchange = () => { const k = clients.find(z => (z.company || z.name) === c.value); if (!k) return; const set = (id, v) => { const el = m.querySelector(id); if (!el.value) el.value = v || ''; }; set('#oo-contact', k.name); set('#oo-phone', k.phone); set('#oo-email', k.email); };
     const save = () => {
       read(); const g = id => m.querySelector(id).value.trim();
-      if (!g('#oo-cust') || !g('#oo-site')) { App.toast('Add the customer and delivery address', 'err'); return null; }
+      if (!g('#oo-cust') || !g('#oo-site')) { App.toast('Add the job or customer name, and the delivery address', 'err'); return null; }
       const rec = x0 || { id: App.uid(), num: `DEL-${String(O.nextNum()).padStart(4, '0')}`, status: 'booked', createdAt: Date.now(), createdBy: st.me().name };
       Object.assign(rec, { customer: g('#oo-cust'), contact: g('#oo-contact'), phone: g('#oo-phone'), email: g('#oo-email'), site: g('#oo-site'), date: g('#oo-date') || App.today(), time: g('#oo-time'), driver: m.querySelector('#oo-driver').value, note: g('#oo-note'), lines: x.lines.filter(l => l.desc || l.qty) });
+      rec.openJobId = (m.querySelector('#oo-oj') || {}).value || rec.openJobId || '';
       if (!x0) { col().push(rec); S().delNext = App.num(rec.num.replace(/\D/g, '')) + 1; S().updatedAt = Date.now(); st.touch(S()); }
       st.touch(rec); st.save(); App.closeModal(); App.refresh(); return rec;
     };
@@ -99,6 +103,7 @@
     (list || []).filter(r => String(r.jobId).startsWith('oo:')).forEach(r => {
       const x = O.get(String(r.jobId).slice(3)); if (!x || (x.signed && x.signed.recId === r.uid)) return;
       x.status = 'delivered'; x.deliveredAt = r.at;
+      if (x.openJobId && App.OpenJobs) App.OpenJobs.fromDocket(x);
       x.signed = { recId: r.uid, name: r.signer.name, type: r.signer.type, where: r.signer.where || '', at: r.at, by: r.driver, sigId: r.sigId, photoIds: r.photoIds || [], folderId: r.folderId, emailState: 'filing' };
       st.touch(x); changed = true;
     });

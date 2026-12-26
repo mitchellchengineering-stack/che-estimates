@@ -35,7 +35,7 @@
   App.renderNav = () => {
     const r = App.route(); const due = st.data ? App.Track.due().length + (App.ManualFU ? App.ManualFU.due().filter(App.ManualFU.mine).length : 0) : 0;
     const sdue = st.data && App.Sales && App.Sales.S.loadedAt && !App.Sales.S.error ? (() => { const x = App.Sales.summary(); return x.overdue.length + x.today.length + App.Sales.waiting().length; })() : 0;
-    const active = r.name === 'e' ? 'tracker' : r.name === 'new' ? 'tracker' : r.name === 'job' ? 'production' : ['team', 'timesheets', 'safety'].includes(r.name) ? 'hr' : r.name;
+    const active = r.name === 'e' ? 'tracker' : r.name === 'new' ? 'tracker' : r.name === 'job' ? 'production' : ['team', 'timesheets', 'safety'].includes(r.name) ? 'hr' : r.name === 'oj' ? 'jobs' : r.name;
     document.getElementById('nav').innerHTML = NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${active === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span>${k === 'followups' && due ? `<em class="badge">${due}</em>` : ''}${k === 'sales' && sdue ? `<em class="badge">${sdue}</em>` : ''}</a>`).join('');
     const me = st.data ? st.me() : null;
     document.getElementById('side-foot').innerHTML = me ? `<span class="av" aria-hidden="true">${e((me.name || '?')[0].toUpperCase())}</span><span><b>${e(me.name)}</b><small>${st.mode === 'drive' ? 'Saved to Google Drive' : 'Saving in this browser'}</small></span>` : '';
@@ -105,7 +105,7 @@
       if (est.type === 'items') { est.items = [{ desc: '', qty: 1, unit: 'each', rate: '' }]; est.toProduction = true; est.gst = true; est.price = 0; st.touch(est); st.save(); }
       location.replace(`#/e/${est.id}`); return;
     }
-    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b], new: ['newEst'], hr: ['hr', r.a, r.b] }[r.name] || ['home'];
+    const v = { '': ['home'], e: ['estimate', r.a, r.b], job: ['job', r.a, r.b], tracker: ['tracker'], followups: ['followups'], production: ['production'], calendar: ['calendar'], dashboard: ['dashboard'], map: ['map'], settings: ['settings', r.a], help: ['help'], coils: ['coils', r.a], fasteners: ['fasteners'], sales: ['sales', r.a, r.b], pricing: ['pricing'], detailing: ['detailing', r.a], safety: ['safety', r.a], maintenance: ['maintenance', r.a], clients: ['clients', r.a], battens: ['battens', r.a, r.b], driver: ['driver', r.a, r.b], accounts: ['accounts', r.a, r.b], framepro: ['framepro', r.a], jobs: ['jobs'], timesheets: ['timesheets'], team: ['team', r.a, r.b], new: ['newEst'], hr: ['hr', r.a, r.b], oj: ['oj', r.a] }[r.name] || ['home'];
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
@@ -216,6 +216,7 @@
     if (App.Driver && App.Driver.needs) App.Driver.needs().forEach(a => needs.push(a));
     if (App.Team && App.Team.needs) App.Team.needs().forEach(a => needs.push(a));
     if (App.HR && App.HR.needs) App.HR.needs().forEach(a => needs.push(a));
+    if (App.OpenJobs && App.OpenJobs.needs) App.OpenJobs.needs().forEach(a => needs.push(a));
     if (App.OneOff) App.OneOff.needs().forEach(a => needs.push(a));
     if (App.Care && st.data) { const left = App.Care.setupLeft(); const me = S().users.find(u => (u.email || '').toLowerCase() === (st.me().email || '').toLowerCase()); if (left && (!me || me.admin !== false) && !App.Dismiss.is('setup-' + left)) needs.push({ lvl: 'blue', t: `Setup: ${left} thing${left === 1 ? '' : 's'} still to fill in`, s: 'So everything in the app works properly', b: 'Open checklist', href: '#/settings/setup' }); }
     if (SLs) SLs.needs().forEach(a => needs.push(a));
@@ -274,6 +275,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['48', 'Dec 2026', ['<b>Open jobs</b> (Jobs, Open jobs): a running list of everything supplied to big jobs like Pullman, against the agreed total, one month at a time. Collate a month to send it to accounts (worded as a payment claim when a supply agreement is signed). Plans, IFC and detailing are kept in the job\'s folder.', 'Delivery dockets can be for an open job (their lines go onto it when signed) or for anything, just by typing the name. Lines can have a unit and sell price.']],
     ['47', 'Dec 2026', ['The detailing reader now reads <b>FRAMECAD Structure</b> PDFs (the ones with the engineering built in) as well as FRAMECAD Detailer: walls, trusses, floor panels and roof panels, with each frame\'s engineering status, load bearing walls, lintels, and the certifying engineer.']],
     ['46', 'Dec 2026', ['<b>HR</b> tab: People (one file for each person), Contracts, Leave, Timesheets, Training and SOPs, and Health and safety in one place.', '<b>Employment agreements</b>: full time and casual, in the account application style, filled in for each person, emailed to review, and the signed copy saved to their file. Change pay rate makes a signed letter.']],
     ['45', 'Dec 2026', ['A cleaner <b>home page</b>: plain figures, a slim Create an estimate band, and quieter panels.', '<b>Create an estimate</b> opens a page to choose General, Full frame and truss or Itemised (and templates).']],
