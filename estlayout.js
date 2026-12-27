@@ -25,16 +25,20 @@
       <div class="cv-row">${[['Client', who], ['CHE number', st.displayNumber(est)], ['Revision', rev], ['Site', est.siteAddress || '']].map(([l, v]) => `<div><p class="l">${l}</p><p class="v">${e(v || '-')}</p></div>`).join('')}</div>
       ${hero ? `<div class="cv-gap"></div>${main ? concept : ''}` : ''}</section>`;
     const pages = [cover];
-    /* floor plan and key figures */
-    if (d.planSvg) {
+    /* drawings: floor plan with the openings dimensioned, roof plan, and front and side elevations (nothing else on the page) */
+    if (d.draw && d.draw.plan) {
+      const cell = (t, svg, cls) => `<div class="dw-cell ${cls}"><p class="dw-t">${t}</p><div class="dw-svg">${svg}</div></div>`;
+      pages.push(`<section class="blk cv-full dw-page">${D.h2('Drawings')}<div class="dw-grid">${cell('Floor plan', d.draw.plan, 'dw-plan')}${cell('Roof plan', d.draw.roof, 'dw-roof')}${cell('Front elevation', d.draw.front, 'dw-elev')}${cell('Side elevation', d.draw.side, 'dw-elev')}</div><p class="dw-note">Concept drawings for pricing only. Dimensions in mm. Not for construction.</p></section>`);
+    } else if (d.planSvg) {
       const s = d.stats || {}; const area = s.area || (s.w && s.l ? Math.round(s.w * s.l / 1e5) / 10 : 0);
       const figs = [['Building', s.w && s.l ? `${(s.w / 1000).toFixed(1)} × ${(s.l / 1000).toFixed(1)} m` : ''], ['Floor area', area ? `${area} m²` : ''], ['Stud height', s.studH ? `${(s.studH / 1000).toFixed(2).replace(/0$/, '')} m` : ''],
         ['Roof', [s.roof, s.pitch ? `${Math.round(s.pitch)}°` : ''].filter(Boolean).join(', ')], ['Wall frames', s.walls ? `${s.walls} wall${s.walls === 1 ? '' : 's'}` : ''], ['Trusses', s.trusses ? `${s.trusses}${s.trussCentres ? ` at ${s.trussCentres} crs` : ''}` : '']].filter(x => x[1]);
       pages.push(`<section class="blk cv-full">${D.h2('Floor plan')}<div class="cv-plan">${d.planSvg}</div><div class="cv-figs">${figs.map(([l, v]) => `<div><p class="l">${l}</p><p class="v">${e(v)}</p></div>`).join('')}</div></section>`);
     }
     /* more 3D views */
-    const views = snaps.filter(x => x.page && x !== main).slice(0, 4);
-    if (views.length) pages.push(`<section class="blk cv-full">${D.h2('3D views')}<div class="cv-views n${views.length}">${views.map(x => `<div><img src="${snapSrc(x)}" alt="3D view"></div>`).join('')}</div><div class="cv-gap"></div>${concept}</section>`);
+    /* up to 3, one under another: three take a third each, two take half each, one takes half the page in the middle */
+    const views = snaps.filter(x => x.page && x !== main).slice(0, 3);
+    if (views.length) pages.push(`<section class="blk cv-full">${D.h2('3D views')}<div class="cv-stack n${views.length}">${views.map(x => `<div><img src="${snapSrc(x)}" alt="3D view"></div>`).join('')}</div>${concept}</section>`);
     /* the details page: what was page 1, without the cards and picture now on the cover */
     let rest = (spec.flow || []).filter(b => !/class="cards3"/.test(b) && !/img3d/.test(b));
     const sp = est.specInfo || {}; const c = est.ft && est.ft.criteria;

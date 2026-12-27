@@ -244,7 +244,7 @@
   T.signSpec = (d, m, p) => {
     const v = `Version ${d.version || 1}`;
     if (d.type !== 'sop') return Object.assign(base(d, d.type === 'ppe' ? 'PPE issue record' : 'Induction checklist', d.title, v), { flow: [T.formSection(d, p)] });
-    return Object.assign(base(d, 'Standard operating procedure', d.title, [m, d.sub, v].filter(Boolean).join(' · ')), { flow: [T.body(d)], after: [T.trainSection(d, m, p)] });
+    return Object.assign(base(d, 'Standard operating procedure', d.title, [m, d.sub, v].filter(Boolean).join(' · ')), { flow: [T.body(d)], after: [T.trainSection(d, m, p)], fitFirst: true });
   };
   T.coverSection = (d, m) => {
     const c = T.coverOf(d, m);

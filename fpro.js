@@ -72,8 +72,8 @@
         App.Docs.imgCache['fp:' + x.t] = jpg; snaps.push(item);
       }
       if (!snaps.some(x => x.main) && snaps.length) snaps[0].main = true;
-      if (!snaps.some(x => x.page) && snaps.length > 1) snaps.filter(x => !x.main).slice(0, 4).forEach(x => { x.page = true; });
-      d.snaps = snaps; d.plan = b.get(); d.stats = b.stats(); d.planSvg = b.plan(); d.takeoff = b.takeoff().totals;
+      if (!snaps.some(x => x.page) && snaps.length > 1) snaps.filter(x => !x.main).slice(0, 3).forEach(x => { x.page = true; });
+      d.snaps = snaps; d.plan = b.get(); d.stats = b.stats(); d.planSvg = b.plan(); try { d.draw = b.drawings ? b.drawings() : null; } catch (er) { d.draw = null; } d.takeoff = b.takeoff().totals;
       d.savedAt = Date.now(); d.by = st.me().name;
       if (!est.image && !snaps.length) { /* nothing to show yet */ }
       st.touch(est); st.save(); FP.lastKey = key;
@@ -124,7 +124,7 @@
       ${snaps.length ? `<div class="fp-snaps">${snaps.map((x, i) => `<figure class="${x.main ? 'main' : ''}"><img src="${e(FP.src(x) || '')}" alt="Snapshot ${i + 1}" data-fpimg="${x.t}"><figcaption><label><input type="radio" name="fp-main" data-act-change="fpMain" data-t="${x.t}" ${x.main ? 'checked' : ''}> Front cover</label><label><input type="checkbox" data-act-change="fpPage" data-t="${x.t}" ${x.page ? 'checked' : ''} ${x.main ? 'disabled' : ''}> 3D views page</label></figcaption></figure>`).join('')}</div><p class="hint">Pick the front cover picture, and up to 4 for the 3D views page.</p>` : '<p class="hint">No snapshots yet. In FramePro, open the 3D model and click Snapshot for each view you want.</p>'}</section>${specCard}`;
   };
   A.fpMain = el => { const est = App.cur; est.design.snaps.forEach(x => { x.main = String(x.t) === el.dataset.t; if (x.main) x.page = false; }); st.touch(est); st.save(); App.refresh(); };
-  A.fpPage = el => { const est = App.cur; const x = est.design.snaps.find(z => String(z.t) === el.dataset.t); if (el.checked && est.design.snaps.filter(z => z.page).length >= 4) { el.checked = false; return App.toast('Up to 4 pictures on the 3D views page', 'err'); } x.page = el.checked; st.touch(est); st.save(); };
+  A.fpPage = el => { const est = App.cur; const x = est.design.snaps.find(z => String(z.t) === el.dataset.t); if (el.checked && est.design.snaps.filter(z => z.page).length >= 3) { el.checked = false; return App.toast('Up to 3 pictures on the 3D views page', 'err'); } x.page = el.checked; st.touch(est); st.save(); };
   /* add the card to the estimate page, and fill in the pictures once they've loaded */
   const orig = App.Est.detailsTab;
   App.Est.detailsTab = (est, locked) => orig(est, locked).replace('<div class="ed-main">', '<div class="ed-main">' + FP.card(est));

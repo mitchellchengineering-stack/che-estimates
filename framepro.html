@@ -1004,6 +1004,7 @@ body.embed .job{display:none!important}
           <input class="field2" id="pApexH" type="text" inputmode="decimal" autocomplete="off">
         </div>
         <span class="props-hint" id="pRakeHint"></span>
+        <div class="props-row check"><input type="checkbox" id="pTrussWall"><label for="pTrussWall">This wall does the truss's work: a chord at the wall height and truss style webbing up to the raked top plate (any opening gets a webbed lintel)</label></div>
       </div>
       <div class="props-row">
         <label for="pNog">Nog centres (mm)</label>
@@ -1239,6 +1240,8 @@ body.embed .job{display:none!important}
         <input type="checkbox" id="tGEnd">
         <label for="tGEnd">Gable end trusses at each end (studs only, for cladding)</label>
       </div>
+      <div class="props-row check"><input type="checkbox" id="tSkipFirst"><label for="tSkipFirst">Leave out the first truss (a wall does its work, e.g. a raked wall). The other trusses stay on the same centres.</label></div>
+      <div class="props-row check"><input type="checkbox" id="tSkipLast"><label for="tSkipLast">Leave out the last truss</label></div>
       <div id="tEaveRows">
         <div class="props-row">
           <label for="tEaveSide">Side eaves (mm)</label>
@@ -1915,7 +1918,7 @@ body.embed .job{display:none!important}
     selLine = i; draw();
     propsSub.textContent = 'This wall is ' + fmtDist(L) + ' long. Changes show in the 3D tab.';
     pH.value = Math.round(p.h * 1000);
-    pApex.checked = !!p.apex;
+    pApex.checked = !!p.apex; document.getElementById('pTrussWall').checked = !!l.trussWall;
     pRake.value = !p.apex ? 'none' : (p.apex.pos <= 0.001 || p.apex.pos >= L - 0.001) ? 'mono' : 'gable';
     pMonoEnd.value = p.apex && p.apex.pos <= 0.001 ? 'start' : 'end';
     pApexPos.value = Math.round((p.apex && pRake.value === 'gable' ? p.apex.pos : L / 2) * 1000);
@@ -2006,6 +2009,7 @@ body.embed .job{display:none!important}
     if (Math.abs(h - WALL_H) < 1e-9) delete l.h; else l.h = h;
     l.nog = nog;
     if (apex) l.apex = apex; else delete l.apex;
+    if (apex && document.getElementById('pTrussWall').checked) l.trussWall = true; else delete l.trussWall;
     if (portalNew) l.portal = portalNew; else delete l.portal;
     if (pOpens.length) l.openings = pOpens.map(function(o){ return { h: o.h, w: o.w, sill: o.sill, from: o.from, ref: o.ref, pos: o.pos }; });
     else delete l.openings;
@@ -3113,7 +3117,10 @@ body.embed .job{display:none!important}
     var step = Math.max(z.centres, 0.3), pos = [];
     for (var d = 0; d <= len + 1e-6; d += step) pos.push(d);
     if (len - pos[pos.length - 1] > 0.05) pos.push(len);
-    return { perpX: perpX, ps: pos.map(function(d){ return r3(lo + (fromLow ? d : len - d)); }) };
+    var ps = pos.map(function(d){ return r3(lo + (fromLow ? d : len - d)); }), n = ps.length;
+    var gEnds = z.gEnd && /^(gable|mono|scissor)$/.test(z.style) && n >= 2;
+    var keep = ps.map(function(p, k){ return !((k === 0 && z.skipFirst) || (k === n - 1 && n > 1 && z.skipLast)); });
+    return { perpX: perpX, ps: ps.filter(function(p, k){ return keep[k]; }), ge: ps.map(function(p, k){ return gEnds && (k === 0 || k === n - 1); }).filter(function(g, k){ return keep[k]; }) };
   }
   /* Front eaves: roof panels past the first and last truss. Each reaches back to the next truss and out by the eave
      amount, follows the truss roof slope, and covers the side eaves too. Returned as panel areas for 2D and 3D. */
@@ -3165,6 +3172,7 @@ body.embed .job{display:none!important}
     tSub.textContent = 'Area ' + fmtDist(w) + ' by ' + fmtDist(h) + '. The first truss sits on the wall point you started from.';
     tStyle.value = z ? z.style : 'gable';
     document.getElementById('tGEnd').checked = !!(z && z.gEnd);
+    document.getElementById('tSkipFirst').checked = !!(z && z.skipFirst); document.getElementById('tSkipLast').checked = !!(z && z.skipLast);
     tDir.value = z ? zdir(z) : (w >= h ? 'y' : 'x');
     fillHi(z ? (z.hi || 'max') : 'max');
     lastPanelStyle = isPanel(tStyle.value); lastPar = isPar(tStyle.value);
@@ -3214,6 +3222,7 @@ body.embed .job{display:none!important}
     var z = { x1: r.x1, y1: r.y1, x2: r.x2, y2: r.y2, ax: r.ax, ay: r.ay, style: tStyle.value, dir: tDir.value, hi: tHi.value, bottom: bottom, centres: cen, nog: isPanel(tStyle.value) ? parseMm(tNog.value) : null, by: by, v: v, heel: heel === null ? 0.1 : heel, eaveSide: isPanel(tStyle.value) ? 0 : parseMm(tEaveSide.value), eaveFront: isPanel(tStyle.value) ? 0 : parseMm(tEaveFront.value), purlin: purOn, purlinC: purOn ? purC : 0.9, purlinType: tPurT.value === 'c150' ? 'c150' : 'hat' };
     if (isPanel(tStyle.value) && tExt.checked) z.extWalls = true;
     if (document.getElementById('tGEnd').checked && /^(gable|mono|scissor)$/.test(z.style)) z.gEnd = true;
+    if (document.getElementById('tSkipFirst').checked) z.skipFirst = true; if (document.getElementById('tSkipLast').checked) z.skipLast = true;
     if (z.style === 'hip'){ z.eaveFront = 0; z.purlin = false; }
     if (isPar(z.style)){
       /* Web depth is measured square to the chords, so the vertical depth at the heel is a little more on a pitch. */
@@ -4171,9 +4180,10 @@ body.embed .job{display:none!important}
       if (lowered) nLow++; else nNorm++;
     });
     TO.owner = id + ' ' + nm + ', ' + tp.ps.length + (tp.ps.length === 1 ? ' truss' : ' trusses');
-    if (z.gEnd && /^(gable|mono|scissor)$/.test(z.style) && tp.ps.length >= 2){
-      if (nNorm >= 2) nNorm -= 2; else { nLow = Math.max(0, nLow - (2 - nNorm)); nNorm = 0; }
-      TO.mult = 2; buildTruss(gEndZ(z), 0);
+    var gc = tp.ge.filter(Boolean).length;
+    if (gc){
+      if (nNorm >= gc) nNorm -= gc; else { nLow = Math.max(0, nLow - (gc - nNorm)); nNorm = 0; }
+      TO.mult = gc; buildTruss(gEndZ(z), 0);
     }
     if (nNorm){ TO.mult = nNorm; buildTruss(z, 0); }
     if (nLow){ TO.mult = nLow; buildTruss(z, drop); }
@@ -5195,12 +5205,13 @@ body.embed .job{display:none!important}
       /* Same rule as the fabrication drawing. Load bearing: the webbed lintel runs up to the next nog above the head (or to the
          top plate when there is no nog in the way). Not load bearing: just a head track, with studs above it. */
       var LBw = (typeof FD !== 'undefined' && FD) ? fdIsLB(i) : true, ld;
-      if (LBw){
+      var single = !LBw && !l.trussWall && sill < 0.05 && (sp.o1 - sp.o0) <= 1.0 + 1e-6 && !wallIsExternal(i);
+      if (!single){
         var nc = Math.max(wallProps(l).nog, 0.3), rmv = head + avail, nh = null;
         for (var hh = nc; hh < rmv - NOG_T; hh += nc){ if (hh - NOG_T / 2 >= head + NOG_T + 0.12){ nh = hh; break; } }
         ld = nh !== null ? nh - head + NOG_T / 2 : avail;
       } else ld = Math.min(NOG_T, avail);
-      return { o0: sp.o0 + eS, o1: sp.o1 + eS, sill: sill, head: head, ld: ld, av: avail, nlb: !LBw };
+      return { o0: sp.o0 + eS, o1: sp.o1 + eS, sill: sill, head: head, ld: ld, av: avail, nlb: single };
     }).filter(function(o){ return o.av >= 0.09 && o.o1 > o.o0; });
     /* NASH Tables 7.15 to 7.22: jamb studs each side of each opening (at least the king and trimmer). */
     ops.forEach(function(o){ o.jn = portal ? 2 : nashJambN(l, i, o.o1 - o.o0); });
@@ -5350,16 +5361,24 @@ body.embed .job{display:none!important}
   /* Screw heads (black, on a dimple) on both faces of a wall, in one instanced batch per wall so big houses stay quick. */
   function addScrews(gw, l, horiz, flip, a0, L, list){
     if (!gw || !list.length) return;
-    S3.matScrew = S3.matScrew || new THREE.MeshLambertMaterial({ color: 0x141414 });
-    S3.matDimple = S3.matDimple || new THREE.MeshLambertMaterial({ color: 0x9aa3a8 });
-    var head = new THREE.CylinderGeometry(0.0048, 0.0048, 0.003, 12), dimple = new THREE.CylinderGeometry(0.0078, 0.0078, 0.0012, 16);
-    [head, dimple].forEach(function(g2){ if (horiz) g2.rotateX(Math.PI / 2); else g2.rotateZ(Math.PI / 2); });
-    var n = list.length * 2, mh = new THREE.InstancedMesh(head, S3.matScrew, n), md = new THREE.InstancedMesh(dimple, S3.matDimple, n), m4 = new THREE.Matrix4(), k = 0;
-    list.forEach(function(p){ var al = flip ? L - p[0] : p[0];
-      [-1, 1].forEach(function(sd){ var off = sd * (WALL_T / 2 + 0.0022), offD = sd * (WALL_T / 2 + 0.0008);
-        m4.makeTranslation(horiz ? a0 + al : l.x1 + off, p[1], horiz ? -l.y1 + off : -(a0 + al)); mh.setMatrixAt(k, m4);
-        m4.makeTranslation(horiz ? a0 + al : l.x1 + offD, p[1], horiz ? -l.y1 + offD : -(a0 + al)); md.setMatrixAt(k, m4); k++; }); });
-    [mh, md].forEach(function(m){ m.instanceMatrix.needsUpdate = true; m.userData = { screw: true }; m.visible = typeof UI === "undefined" || UI.screws !== false; gw.add(m); });
+    var mk = function(c){ return new THREE.MeshLambertMaterial({ color: c }); };
+    S3.matDimple = S3.matDimple || mk(0x2f3235); S3.matWasher = S3.matWasher || mk(0x1b1c1e); S3.matScrew = S3.matScrew || mk(0x26282a); S3.matDrive = S3.matDrive || mk(0x050505);
+    /* each part is built facing up (y), then turned to face out of the wall; t is how far out from the wall face it sits */
+    var parts = [
+      { g: new THREE.CylinderGeometry(0.0068, 0.0105, 0.0012, 20), m: S3.matDimple, t: 0.0006 },
+      { g: new THREE.CylinderGeometry(0.0060, 0.0060, 0.0009, 18), m: S3.matWasher, t: 0.0016 },
+      { g: new THREE.CylinderGeometry(0.0042, 0.0042, 0.0026, 6), m: S3.matScrew, t: 0.0033 },
+      { g: new THREE.BoxGeometry(0.0021, 0.0008, 0.0021), m: S3.matDrive, t: 0.0045 }
+    ];
+    var m4 = new THREE.Matrix4();
+    parts.forEach(function(pt){
+      if (horiz) pt.g.rotateX(Math.PI / 2); else pt.g.rotateZ(Math.PI / 2);
+      var mesh = new THREE.InstancedMesh(pt.g, pt.m, list.length * 2), k = 0;
+      list.forEach(function(p){ var al = flip ? L - p[0] : p[0];
+        [-1, 1].forEach(function(sd){ var off = sd * (WALL_T / 2 + pt.t);
+          m4.makeTranslation(horiz ? a0 + al : l.x1 + off, p[1], horiz ? -l.y1 + off : -(a0 + al)); mesh.setMatrixAt(k++, m4); }); });
+      mesh.instanceMatrix.needsUpdate = true; mesh.userData = { screw: true }; mesh.visible = typeof UI === "undefined" || UI.screws !== false; gw.add(mesh);
+    });
   }
   /* Builds every wall, truss and roof panel into group g. When TO is set it only totals the members instead (the take off). */
   function buildModel(g){
@@ -5377,7 +5396,7 @@ body.embed .job{display:none!important}
         if (TO){ toAdd('walls', 'W' + (i + 1), TT, rot ? sAlong : Math.max(sAlong, sUp)); return; }
         var cee = !rot && /stud$/i.test(TT) && Math.abs(sAlong - STUD_W) < 1e-9;
         /* open side down for the top plate, nogs and K braces */
-        var sgnC = /^(Top plate|Nog|Extra nog|K brace)$/.test(TT) ? -1 : 1, geo;
+        var sgnC = /^(Top plate|Nog|Extra nog|K brace|Sill track|Truss web)$/.test(TT) ? -1 : 1, geo;
         var vert = !rot && sUp > sAlong, sz = horiz ? (flip ? -1 : 1) : (flip ? 1 : -1), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
         /* service holes come in as points on the wall (along, height); turn them into distances along this member */
         if (opt && opt.holesFlat) opt.holes = opt.holesFlat;
@@ -5403,6 +5422,13 @@ body.embed .job{display:none!important}
       }
       var nogC = Math.max(wallProps(l).nog, 0.05);
       var screws = [];
+      /* where other walls meet this one, their end studs come into it: keep nog service holes clear of them */
+      var jBlock = [];
+      if (!TO) lines.forEach(function(o, j){ if (j === i || wallLvl(j) !== wallLvl(i)) return;
+        [[o.x1, o.y1], [o.x2, o.y2]].forEach(function(pt){
+          var dPerp = horiz ? Math.abs(pt[1] - l.y1) : Math.abs(pt[0] - l.x1); if (dPerp > WALL_T + 0.01) return;
+          var al0 = (horiz ? pt[0] : pt[1]) - a0; if (al0 < -0.01 || al0 > L + 0.01) return;
+          var u = flip ? L - al0 : al0; jBlock.push([u - WALL_T / 2 - SERVICE_D / 2 - 0.006, u + WALL_T / 2 + SERVICE_D / 2 + 0.006]); }); });
       /* a screw through two lined-up dimples, on both faces of the wall, at (along, height) */
       function screw(u, v){ if (!TO && !IFCX && isFinite(u) && isFinite(v)) screws.push([u, v]); }
       /* service holes for a member from (u0, v0) to (u1, v1): one wherever it crosses a service line */
@@ -5495,6 +5521,23 @@ body.embed .job{display:none!important}
           member((wa + wb) / 2, (va + vc) / 2, Math.hypot(wb - wa, vc - va), NOG_T, Math.atan2(vc - va, wb - wa), null, 0, 0, { holes: svc(wa, va, wb, vc) });
         }
       });
+      /* A raked wall doing the truss's work: a chord through the studs at the wall height, and in each stud bay above it a web from
+         the chord to the raked top plate, alternating like a truss. Over an opening the webs start above its lintel. */
+      if (l.trussWall && W.pts.length >= 2){
+        var Hc = Math.min.apply(null, W.pts.map(function(p){ return p[1]; })), chordY = Hc - PLATE_T - NOG_T / 2;
+        var hasRow = wallNogRows(W, nogC).some(function(r){ return Math.abs(r.hn - chordY) < 0.06; });
+        if (!hasRow){ TT = 'Truss chord'; member(W.L / 2, chordY, W.L - 2 * 0.002, NOG_T, 0, null, 0, 0, { wide: 0.0012 }); cols.forEach(function(k){ screw(k.c, chordY); }); }
+        TT = 'Truss web';
+        for (var qb = 0; qb < cols.length - 1; qb++){
+          var ua = cols[qb].c + STUD_W / 2, ub = cols[qb + 1].c - STUD_W / 2; if (ub - ua < 0.15) continue;
+          var base = chordY + NOG_T / 2;
+          ops.forEach(function(o){ if ((ua + ub) / 2 > o.o0 - STUD_W && (ua + ub) / 2 < o.o1 + STUD_W) base = Math.max(base, o.head + o.ld + NOG_T / 2); });
+          var ta = W.roofAt(ua) - PLATE_T, tb = W.roofAt(ub) - PLATE_T; if (Math.min(ta, tb) - base < 0.15) continue;
+          var upB = qb % 2 === 0, p0 = upB ? [ua, base] : [ua, ta], p1 = upB ? [ub, tb] : [ub, base];
+          member((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), NOG_T, Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), null, 0, 0, {});
+          screw(p0[0], p0[1]); screw(p1[0], p1[1]);
+        }
+      }
       /* K brace: added by hand, one for each bay and nog level ticked in the wall properties picture. The spine sits on the stud
          nearer the start end of the wall and the two arms reach the top and bottom of the gap on the next stud. */
       function brace(u0, v0, u1, v1){
@@ -5540,7 +5583,9 @@ body.embed .job{display:none!important}
             for (var r2 = 0; r2 < runSegs.length - 1; r2++) cuts.push([runSegs[r2].b, runSegs[r2 + 1].a]);
             /* a nog is one solid member with punch-outs for the studs: a service hole near each end, or one in the middle if it's under 600 mm.
                A hole that would land on a stud punch-out moves into the steel beside it. */
-            var inSteel = function(x){ var best = null, bd = 1e9; runSegs.forEach(function(s2){ var lo = s2.a + 0.025, hi = s2.b - 0.025; if (hi < lo) return; var v = Math.max(lo, Math.min(hi, x)), d = Math.abs(v - x); if (d < bd){ bd = d; best = v; } }); return best; };
+            /* clear steel: the gaps between studs, less where another wall's studs come into this one */
+            var clear = []; runSegs.forEach(function(s2){ var parts = [[s2.a + 0.025, s2.b - 0.025]]; jBlock.forEach(function(bk){ var o2 = []; parts.forEach(function(pp){ if (bk[1] <= pp[0] || bk[0] >= pp[1]) o2.push(pp); else { if (bk[0] > pp[0]) o2.push([pp[0], bk[0]]); if (bk[1] < pp[1]) o2.push([bk[1], pp[1]]); } }); parts = o2; }); parts.forEach(function(pp){ if (pp[1] >= pp[0]) clear.push(pp); }); });
+            var inSteel = function(x){ var best = null, bd = 1e9; clear.forEach(function(pp){ var v = Math.max(pp[0], Math.min(pp[1], x)), d = Math.abs(v - x); if (d < bd){ bd = d; best = v; } }); return best; };
             (nb - na < 0.6 ? [(na + nb) / 2] : [na + 0.1, nb - 0.1]).forEach(function(x){ var v = inSteel(x); if (v !== null) holes.push([v, row.hn]); });
             member((na + nb) / 2, row.hn, nb - na, NOG_T, 0, null, 0, 0, { cuts: cuts, holesFlat: holes, wide: 0.0012 });
             /* screws where the nog crosses each stud, and into the stud at each end */
@@ -5559,7 +5604,7 @@ body.embed .job{display:none!important}
       if (isPanel(z.style)){ OWN = { o: zid + ' ' + STYLE_NAMES[z.style], k: 'panel' }; buildPanels(extendPanel(z), g); return; }
       if (z.style === 'hip'){ buildHip(z, g, zid); return; }
       var tpl = buildTruss(z, 0), tp = trussPos(z), eps = eavePanels(z);
-      var tplG = z.gEnd && /^(gable|mono|scissor)$/.test(z.style) && tp.ps.length >= 2 ? buildTruss(gEndZ(z), 0) : null;
+      var tplG = tp.ge.some(Boolean) ? buildTruss(gEndZ(z), 0) : null;
       /* A truss under a front-eave roof panel is dropped so its top only reaches the underside of the panel. */
       var tplDrop = eps.length ? buildTruss(z, WALL_T / Math.cos(trussInfo(z).pitch * Math.PI / 180)) : null;
       tp.ps.forEach(function(p, pk){
@@ -5567,7 +5612,7 @@ body.embed .job{display:none!important}
           var pa = tp.perpX ? pz.x1 : pz.y1, pb = tp.perpX ? pz.x2 : pz.y2;
           return p > pa + 1e-6 && p < pb - 1e-6;
         });
-        var inst = (tplG && (pk === 0 || pk === tp.ps.length - 1) ? tplG : (lowered ? tplDrop : tpl)).clone();
+        var inst = (tplG && tp.ge[pk] ? tplG : (lowered ? tplDrop : tpl)).clone();
         inst.userData = { o: zid + ' ' + STYLE_NAMES[z.style] + ' truss ' + (pk + 1), k: 'truss' };
         if (tp.perpX){ inst.rotation.y = Math.PI / 2; inst.position.set(p, 0, -z.y1); }
         else inst.position.set(z.x1, 0, -p);
@@ -5962,6 +6007,14 @@ body.embed .job{display:none!important}
   }
 
   /* A wall is load bearing when trusses or joists sit across it: it runs the opposite way to their span and sits under them. */
+  /* A wall is external when one side of it opens to the outside: from a point just off that side, some direction meets no other wall. */
+  function wallIsExternal(i){
+    var l = lines[i]; if (!l) return true; var lv = wallLvl(i);
+    var mx = (l.x1 + l.x2) / 2, my = (l.y1 + l.y2) / 2, dx = l.x2 - l.x1, dy = l.y2 - l.y1, ln = Math.hypot(dx, dy) || 1, nx = -dy / ln, ny = dx / ln;
+    function hits(px, py, ux, uy){ return lines.some(function(o, j){ if (j === i || wallLvl(j) !== lv) return false; var ex = o.x2 - o.x1, ey = o.y2 - o.y1, den = ux * ey - uy * ex; if (Math.abs(den) < 1e-9) return false;
+      var t = ((o.x1 - px) * ey - (o.y1 - py) * ex) / den, sg = ((o.x1 - px) * uy - (o.y1 - py) * ux) / den; return t > 0 && sg >= -1e-6 && sg <= 1 + 1e-6; }); }
+    return [1, -1].some(function(sd){ var px = mx + nx * 0.3 * sd, py = my + ny * 0.3 * sd; return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function(u){ return !hits(px, py, u[0], u[1]); }); });
+  }
   function fdAutoLB(l){
     var horiz = Math.abs(l.y1 - l.y2) < 1e-6, tol = 0.1, ok = false;
     var wx1 = Math.min(l.x1, l.x2), wx2 = Math.max(l.x1, l.x2), wy1 = Math.min(l.y1, l.y2), wy2 = Math.max(l.y1, l.y2);
@@ -5989,11 +6042,11 @@ body.embed .job{display:none!important}
     var Hmax = 0; W.pts.forEach(function(p){ Hmax = Math.max(Hmax, p[1] * M); });
     function roof(c){ return W.roofAt(c / M) * M; }
     function topAt(c){ return roof(c) - PT; }
-    var ops = W.ops.map(function(o){ return { o0: o.o0 * M, o1: o.o1 * M, sill: o.sill * M, head: o.head * M }; });
+    var ops = W.ops.map(function(o){ return { o0: o.o0 * M, o1: o.o1 * M, sill: o.sill * M, head: o.head * M, nlb: !!o.nlb }; });
     ops.forEach(function(o){
       var rm = roofMinP(W.pts, (o.o0 - 2 * SW) / M, (o.o1 + 2 * SW) / M) * M - PT;
       o.rm = rm; o.nog = rm; o.plate = true;
-      if (LB){
+      if (!o.nlb){
         for (var h = nogC; h < rm - NT; h += nogC){ if (h - NT / 2 >= o.head + NT + 120){ o.nog = h; o.plate = false; break; } }
       }
     });
@@ -6011,7 +6064,7 @@ body.embed .job{display:none!important}
       if (k.kind === 'Trimmer stud'){
         var o = null, best = 1e9; ops.forEach(function(p){ var d = Math.min(Math.abs(c - (p.o0 - SW / 2)), Math.abs(c - (p.o1 + SW / 2))); if (d < best){ best = d; o = p; } });
         var left = o && Math.abs(c - (o.o0 - SW / 2)) < Math.abs(c - (o.o1 + SW / 2));
-        var up = LB ? (o.plate ? o.rm : o.nog - NT / 2) : o.head;
+        var up = !o.nlb ? (o.plate ? o.rm : o.nog - NT / 2) : o.head;
         var dir = left ? 'L' : 'R';
         if (o.sill > 50){ addV(c, PT, o.sill - NT, dir, .5, { trim: 1 }); addV(c, o.sill, up, dir, .5, { trim: 1 }); }
         else addV(c, PT, up, dir, .62, { trim: 1 });
@@ -6026,10 +6079,11 @@ body.embed .job{display:none!important}
     W.cripples.forEach(function(k){
       var c = k.c * M, o = opAt(c);
       if (k.lo * M <= PT + 1) { addV(c, PT, k.hi * M, 'L', .5); return; }
-      if (LB && o) addV(c, o.nog + NT / 2, topAt(c), 'L', .5);
+      if (o && !o.nlb) addV(c, o.nog + NT / 2, topAt(c), 'L', .5);
     });
     /* non load bearing: only studs above the head, one at each trimmer and enough between to stay within 600 */
-    if (!LB) ops.forEach(function(o){
+    ops.forEach(function(o){
+      if (!o.nlb) return;
       var a = o.o0 - SW / 2, b = o.o1 + SW / 2, B = b - a, m = Math.max(1, Math.ceil(B / 600) - 1), top = o.rm;
       if (top - o.head - NT < 20) return;
       addV(a + NT, o.head + NT, top, 'L', .5); addV(b - NT, o.head + NT, top, 'R', .5);
@@ -6066,7 +6120,7 @@ body.embed .job{display:none!important}
       var a = o.o0 - SW / 2, b = o.o1 + SW / 2, u0 = o.o0 - SW, u1 = o.o1 + SW;
       if (o.sill > 50){ sn++; body += hz(o.o0, o.o1, o.sill, NT, '#d02020') + fdLabel('L' + sn, X(o.o0 + (o.o1 - o.o0) * .18), Y(o.sill - NT / 2), 0); len += o.o1 - o.o0; }
       hn++; body += hz(u0, u1, o.head + NT, NT, '#d02020') + fdLabel('H' + hn, X((u0 + u1) / 2), Y(o.head + NT / 2), 0); len += u1 - u0;
-      if (LB){
+      if (!o.nlb){
         var B = b - a, n = Math.max(2, Math.round(B / 520)), yb2 = o.head + NT / 2, yt = o.plate ? o.rm + NT / 2 : o.nog;
         if (yt - yb2 > 60){
           var nx = []; for (var q = 0; q <= n; q++) nx.push(a + B * q / n);
@@ -6106,7 +6160,7 @@ body.embed .job{display:none!important}
         var a2 = row[r].c + SW / 2, b2 = row[r + 1].c - SW / 2, mid = (a2 + b2) / 2;
         if (b2 - a2 <= 1) continue;
         if (h2 > Math.min(row[r].hi, row[r + 1].hi) + 1) continue;
-        if (ops.some(function(o){ return mid > o.o0 && mid < o.o1 && (LB ? h2 < o.nog - 1 : h2 < o.head + NT) && h2 < o.head + NT + (LB ? 1e6 : 0); })) continue;
+        if (ops.some(function(o){ return mid > o.o0 && mid < o.o1 && (!o.nlb ? h2 < o.nog - 1 : h2 < o.head + NT) && h2 < o.head + NT + (!o.nlb ? 1e6 : 0); })) continue;
         nn++; body += hz(a2, b2, h2 + NT / 2, NT) + ((b2 - a2) * k > 34 ? fdLabel('N' + nn, X(mid), Y(h2), 0) : ''); len += b2 - a2;
       }
     }
@@ -6302,7 +6356,7 @@ body.embed .job{display:none!important}
     trusses.forEach(function(z, zi){
       if (isPanel(z.style) || isPurOnly(z.style) || z.style === 'hip') return;
       var sig = fdTrussSig(z), q = trussPos(z).ps.length;
-      if (z.gEnd && /^(gable|mono|scissor)$/.test(z.style) && q >= 2) q -= 2;
+      q -= gEndCount(z);
       if (q <= 0) return;
       if (tg[sig]){ tg[sig].qty += q; return; }
       tn++; tg[sig] = { zi: zi, num: tn, qty: q };
@@ -7050,7 +7104,7 @@ body.embed .job{display:none!important}
     var id = 'c' + Math.random().toString(36).slice(2, 8);
     return '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8"/></clipPath><image href="' + href + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="none" stroke="#e9e6df"/>';
   }
-  function planDrawing(x, y, w, h){
+  function planDrawing(x, y, w, h, noRoof){
     var b = modelBox();
     if (!b) return svgText(x + w / 2, y + h / 2, 'No walls drawn yet', { size: 11, fill: '#78746b', anchor: 'middle' });
     var mw = Math.max(b.x1 - b.x0, 1), mh = Math.max(b.y1 - b.y0, 1), pad = 46;
@@ -7058,8 +7112,8 @@ body.embed .job{display:none!important}
     function X(v){ return (ox + (v - b.x0) * k).toFixed(1); }
     function Y(v){ return (oy - (v - b.y0) * k).toFixed(1); }
     var s = '', t = Math.max(2.2, 0.089 * k);
-    trusses.forEach(function(z){ s += '<rect x="' + X(z.x1) + '" y="' + Y(z.y2) + '" width="' + ((z.x2 - z.x1) * k).toFixed(1) + '" height="' + ((z.y2 - z.y1) * k).toFixed(1) + '" fill="#fce000" fill-opacity=".18" stroke="#b89b00" stroke-dasharray="5 3" stroke-width=".8"/>'; });
-    floors.forEach(function(z){ s += '<rect x="' + X(z.x1) + '" y="' + Y(z.y2) + '" width="' + ((z.x2 - z.x1) * k).toFixed(1) + '" height="' + ((z.y2 - z.y1) * k).toFixed(1) + '" fill="#d3d8dd" fill-opacity=".35" stroke="#8a9099" stroke-dasharray="2 2" stroke-width=".8"/>'; });
+    if (!noRoof) trusses.forEach(function(z){ s += '<rect x="' + X(z.x1) + '" y="' + Y(z.y2) + '" width="' + ((z.x2 - z.x1) * k).toFixed(1) + '" height="' + ((z.y2 - z.y1) * k).toFixed(1) + '" fill="#fce000" fill-opacity=".18" stroke="#b89b00" stroke-dasharray="5 3" stroke-width=".8"/>'; });
+    if (!noRoof) floors.forEach(function(z){ s += '<rect x="' + X(z.x1) + '" y="' + Y(z.y2) + '" width="' + ((z.x2 - z.x1) * k).toFixed(1) + '" height="' + ((z.y2 - z.y1) * k).toFixed(1) + '" fill="#d3d8dd" fill-opacity=".35" stroke="#8a9099" stroke-dasharray="2 2" stroke-width=".8"/>'; });
     lines.forEach(function(l){ s += '<line x1="' + X(l.x1) + '" y1="' + Y(l.y1) + '" x2="' + X(l.x2) + '" y2="' + Y(l.y2) + '" stroke="#1c1b18" stroke-width="' + t.toFixed(1) + '" stroke-linecap="square"/>'; });
     lines.forEach(function(l){
       var Ld = lineLen(l), hz = Math.abs(l.y1 - l.y2) < 1e-9, lo = hz ? Math.min(l.x1, l.x2) : Math.min(l.y1, l.y2);
@@ -7075,6 +7129,142 @@ body.embed .job{display:none!important}
     s += svgText(((+X(b.x0) + +X(b.x1)) / 2).toFixed(1), dy - 5, wmm.toLocaleString('en-NZ').replace(/,/g, ' ') + ' mm', { size: 9, anchor: 'middle', fill: '#5d5a52' });
     var my = ((+Y(b.y0) + +Y(b.y1)) / 2).toFixed(1);
     s += '<text x="' + (dx + 12) + '" y="' + my + '" font-size="9" fill="#5d5a52" text-anchor="middle" transform="rotate(-90 ' + (dx + 12) + ' ' + my + ')">' + hmm.toLocaleString('en-NZ').replace(/,/g, ' ') + ' mm</text>';
+    return s;
+  }
+  /* ---- Drawings for the estimate's drawings page, all in the same plain style ----
+     floor plan with every door and window dimensioned, roof plan, and front and side elevations */
+  var DRW = { ink: '#1c1b18', dim: '#78746b', txt: '#5d5a52', fill: '#fafaf7', roof: '#efede7' };
+  function mmTxt(v){ return String(Math.round(v * 1000)); }
+  function dimH(x0, x1, yy, label, up){
+    var a = Math.min(x0, x1), c = Math.max(x0, x1), ty = up === false ? yy + 11 : yy - 4;
+    return '<g stroke="' + DRW.dim + '" stroke-width=".6"><line x1="' + a.toFixed(1) + '" y1="' + yy.toFixed(1) + '" x2="' + c.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/><line x1="' + a.toFixed(1) + '" y1="' + (yy - 3).toFixed(1) + '" x2="' + a.toFixed(1) + '" y2="' + (yy + 3).toFixed(1) + '"/><line x1="' + c.toFixed(1) + '" y1="' + (yy - 3).toFixed(1) + '" x2="' + c.toFixed(1) + '" y2="' + (yy + 3).toFixed(1) + '"/></g>' +
+      svgText(((a + c) / 2).toFixed(1), ty.toFixed(1), label, { size: 10, anchor: 'middle', fill: DRW.txt });
+  }
+  function dimV(xx, y0, y1, label, left){
+    var a = Math.min(y0, y1), c = Math.max(y0, y1), tx = left ? xx - 5 : xx + 11, my = ((a + c) / 2).toFixed(1);
+    return '<g stroke="' + DRW.dim + '" stroke-width=".6"><line x1="' + xx.toFixed(1) + '" y1="' + a.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y2="' + c.toFixed(1) + '"/><line x1="' + (xx - 3).toFixed(1) + '" y1="' + a.toFixed(1) + '" x2="' + (xx + 3).toFixed(1) + '" y2="' + a.toFixed(1) + '"/><line x1="' + (xx - 3).toFixed(1) + '" y1="' + c.toFixed(1) + '" x2="' + (xx + 3).toFixed(1) + '" y2="' + c.toFixed(1) + '"/></g>' +
+      '<text x="' + tx.toFixed(1) + '" y="' + my + '" font-size="10" fill="' + DRW.txt + '" text-anchor="middle" transform="rotate(-90 ' + tx.toFixed(1) + ' ' + my + ')">' + label + '</text>';
+  }
+  /* each truss zone's roof outline in plan, including the eave overhangs */
+  function roofRect(z){
+    var spanX = zdir(z) === 'x', ovF = z.eaveFront || 0, ovS = z.eaveSide || 0;
+    return { x0: z.x1 - (spanX ? ovS : ovF), x1: z.x2 + (spanX ? ovS : ovF), y0: z.y1 - (spanX ? ovF : ovS), y1: z.y2 + (spanX ? ovF : ovS), spanX: spanX, ovF: ovF, ovS: ovS };
+  }
+  function isGableStyle(st){ return /^(gable|scissor|parallelGable|panelGable|purlinGable|hip)$/.test(st); }
+  /* floor plan, with each opening's width dimensioned just outside its wall */
+  function planDrawingDims(x, y, w, h){
+    var b = modelBox(); if (!b) return planDrawing(x, y, w, h);
+    var mw = Math.max(b.x1 - b.x0, 1), mh = Math.max(b.y1 - b.y0, 1), pad = 46;
+    var k = Math.min((w - 2 * pad) / mw, (h - 2 * pad) / mh), ox = x + (w - mw * k) / 2, oy = y + (h + mh * k) / 2;
+    function X(v){ return ox + (v - b.x0) * k; } function Y(v){ return oy - (v - b.y0) * k; }
+    var s = planDrawing(x, y, w, h, true), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    lines.forEach(function(l){
+      var Ld = lineLen(l), hz = Math.abs(l.y1 - l.y2) < 1e-9, lo = hz ? Math.min(l.x1, l.x2) : Math.min(l.y1, l.y2);
+      (l.openings || []).forEach(function(o){
+        var sp = physSpan(l, openSpan(o, Ld)), a = lo + sp.o0, c = lo + sp.o1, lab = mmTxt(c - a);
+        if (hz){ var out = l.y1 <= cy ? 1 : -1; s += dimH(X(a), X(c), Y(l.y1) + out * 11, lab, out < 0); }
+        else { var outX = l.x1 >= cx ? 1 : -1; s += dimV(X(l.x1) + outX * 11, Y(a), Y(c), lab, outX < 0); }
+      });
+    });
+    return s;
+  }
+  /* roof plan: the walls faintly, each roof's outline with its overhangs, the ridge (or the way a mono roof falls), and the pitch */
+  function roofDrawing(x, y, w, h){
+    var b = modelBox();
+    if (!b) return svgText(x + w / 2, y + h / 2, 'No walls drawn yet', { size: 11, fill: DRW.dim, anchor: 'middle' });
+    var zs = trusses.filter(function(z){ return !isPurOnly(z.style); });
+    var bx = { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 };
+    zs.forEach(function(z){ var r = roofRect(z); bx.x0 = Math.min(bx.x0, r.x0); bx.x1 = Math.max(bx.x1, r.x1); bx.y0 = Math.min(bx.y0, r.y0); bx.y1 = Math.max(bx.y1, r.y1); });
+    var mw = Math.max(bx.x1 - bx.x0, 1), mh = Math.max(bx.y1 - bx.y0, 1), pad = 40;
+    var k = Math.min((w - 2 * pad) / mw, (h - 2 * pad) / mh), ox = x + (w - mw * k) / 2, oy = y + (h + mh * k) / 2;
+    function X(v){ return ox + (v - bx.x0) * k; } function Y(v){ return oy - (v - bx.y0) * k; }
+    var s = '';
+    if (!zs.length) s += svgText(x + w / 2, y + 16, 'No roof drawn yet', { size: 8.5, fill: DRW.dim, anchor: 'middle' });
+    zs.forEach(function(z){
+      var r = roofRect(z), info = trussInfo(z);
+      s += '<rect x="' + X(r.x0).toFixed(1) + '" y="' + Y(r.y1).toFixed(1) + '" width="' + ((r.x1 - r.x0) * k).toFixed(1) + '" height="' + ((r.y1 - r.y0) * k).toFixed(1) + '" fill="' + DRW.roof + '" stroke="' + DRW.ink + '" stroke-width="1.2"/>';
+      var g = isGableStyle(z.style);
+      if (z.style === 'hip'){
+        var half = (r.spanX ? (r.x1 - r.x0) : (r.y1 - r.y0)) / 2;
+        if (r.spanX){ var mx = (r.x0 + r.x1) / 2, ra = r.y0 + half, rb = r.y1 - half; if (rb < ra) ra = rb = (r.y0 + r.y1) / 2;
+          s += '<g stroke="' + DRW.ink + '" stroke-width=".9"><line x1="' + X(mx) + '" y1="' + Y(ra) + '" x2="' + X(mx) + '" y2="' + Y(rb) + '"/><line x1="' + X(r.x0) + '" y1="' + Y(r.y0) + '" x2="' + X(mx) + '" y2="' + Y(ra) + '"/><line x1="' + X(r.x1) + '" y1="' + Y(r.y0) + '" x2="' + X(mx) + '" y2="' + Y(ra) + '"/><line x1="' + X(r.x0) + '" y1="' + Y(r.y1) + '" x2="' + X(mx) + '" y2="' + Y(rb) + '"/><line x1="' + X(r.x1) + '" y1="' + Y(r.y1) + '" x2="' + X(mx) + '" y2="' + Y(rb) + '"/></g>'; }
+        else { var my2 = (r.y0 + r.y1) / 2, rc = r.x0 + half, rd = r.x1 - half; if (rd < rc) rc = rd = (r.x0 + r.x1) / 2;
+          s += '<g stroke="' + DRW.ink + '" stroke-width=".9"><line x1="' + X(rc) + '" y1="' + Y(my2) + '" x2="' + X(rd) + '" y2="' + Y(my2) + '"/><line x1="' + X(r.x0) + '" y1="' + Y(r.y0) + '" x2="' + X(rc) + '" y2="' + Y(my2) + '"/><line x1="' + X(r.x0) + '" y1="' + Y(r.y1) + '" x2="' + X(rc) + '" y2="' + Y(my2) + '"/><line x1="' + X(r.x1) + '" y1="' + Y(r.y0) + '" x2="' + X(rd) + '" y2="' + Y(my2) + '"/><line x1="' + X(r.x1) + '" y1="' + Y(r.y1) + '" x2="' + X(rd) + '" y2="' + Y(my2) + '"/></g>'; }
+      } else if (g){
+        if (r.spanX){ var mx3 = (z.x1 + z.x2) / 2; s += '<line x1="' + X(mx3) + '" y1="' + Y(r.y0) + '" x2="' + X(mx3) + '" y2="' + Y(r.y1) + '" stroke="' + DRW.ink + '" stroke-width=".9"/>'; }
+        else { var my3 = (z.y1 + z.y2) / 2; s += '<line x1="' + X(r.x0) + '" y1="' + Y(my3) + '" x2="' + X(r.x1) + '" y2="' + Y(my3) + '" stroke="' + DRW.ink + '" stroke-width=".9"/>'; }
+      } else {
+        /* mono: an arrow down the slope, from the high side to the low side */
+        var hiMax = z.hi !== 'min', cxm = (r.x0 + r.x1) / 2, cym = (r.y0 + r.y1) / 2, L2 = Math.min(r.x1 - r.x0, r.y1 - r.y0) * 0.3;
+        var p0 = r.spanX ? [cxm + (hiMax ? L2 : -L2), cym] : [cxm, cym + (hiMax ? L2 : -L2)], p1 = r.spanX ? [cxm - (hiMax ? L2 : -L2), cym] : [cxm, cym - (hiMax ? L2 : -L2)];
+        var ang = Math.atan2(Y(p1[1]) - Y(p0[1]), X(p1[0]) - X(p0[0])), ah = 6;
+        s += '<line x1="' + X(p0[0]).toFixed(1) + '" y1="' + Y(p0[1]).toFixed(1) + '" x2="' + X(p1[0]).toFixed(1) + '" y2="' + Y(p1[1]).toFixed(1) + '" stroke="' + DRW.ink + '" stroke-width=".9"/>' +
+          '<polygon points="' + X(p1[0]).toFixed(1) + ',' + Y(p1[1]).toFixed(1) + ' ' + (X(p1[0]) - ah * Math.cos(ang - 0.4)).toFixed(1) + ',' + (Y(p1[1]) - ah * Math.sin(ang - 0.4)).toFixed(1) + ' ' + (X(p1[0]) - ah * Math.cos(ang + 0.4)).toFixed(1) + ',' + (Y(p1[1]) - ah * Math.sin(ang + 0.4)).toFixed(1) + '" fill="' + DRW.ink + '"/>' +
+          svgText(X(p0[0]).toFixed(1), (Y(p0[1]) - 5).toFixed(1), 'High', { size: 9.5, anchor: 'middle', fill: DRW.txt });
+      }
+      s += svgText(X((r.x0 + r.x1) / 2).toFixed(1), (Y((r.y0 + r.y1) / 2) + (g ? -6 : 14)).toFixed(1), Math.round(info.pitch * 10) / 10 + '° ' + (STYLE_NAMES[z.style] || '').toLowerCase(), { size: 10, anchor: 'middle', fill: DRW.txt });
+      /* overhang sizes */
+      if (r.ovS > 0.001) s += svgText(r.spanX ? X(r.x0).toFixed(1) : X((r.x0 + r.x1) / 2).toFixed(1), r.spanX ? (Y(r.y0) + 10).toFixed(1) : (Y(r.y0) + 10).toFixed(1), mmTxt(r.ovS) + ' eave', { size: 9.5, anchor: r.spanX ? 'start' : 'middle', fill: DRW.txt });
+      if (r.ovF > 0.001) s += svgText(r.spanX ? X((r.x0 + r.x1) / 2).toFixed(1) : (X(r.x1) - 6).toFixed(1), r.spanX ? (Y(r.y1) + 13).toFixed(1) : (Y(r.y1) + 14).toFixed(1), mmTxt(r.ovF) + ' overhang', { size: 9.5, anchor: r.spanX ? 'middle' : 'end', fill: DRW.txt });
+    });
+    /* the walls underneath, faintly */
+    lines.forEach(function(l){ s += '<line x1="' + X(l.x1).toFixed(1) + '" y1="' + Y(l.y1).toFixed(1) + '" x2="' + X(l.x2).toFixed(1) + '" y2="' + Y(l.y2).toFixed(1) + '" stroke="#a8a49a" stroke-width="1" stroke-dasharray="3 2"/>'; });
+    s += dimH(X(bx.x0), X(bx.x1), Y(bx.y1) - 14, mmTxt(bx.x1 - bx.x0)) + dimV(X(bx.x1) + 14, Y(bx.y0), Y(bx.y1), mmTxt(bx.y1 - bx.y0));
+    return s;
+  }
+  /* an elevation: 'front' looks at the building from the front (the lowest walls on the plan, left to right along X);
+     'side' looks from the right-hand side (along Y). The outside wall on that side is drawn with its shape, its height at each end
+     (and at an apex), every opening with its size, and the roof above it. */
+  function elevDrawing(view, x, y, w, h){
+    var front = view === 'front', ground = lines.map(function(l, i){ return { l: l, i: i }; }).filter(function(o){ return wallLvl(o.i) !== 'ff'; });
+    var cand = ground.filter(function(o){ var hz = Math.abs(o.l.y1 - o.l.y2) < 1e-6; return front ? hz : (!hz && Math.abs(o.l.x1 - o.l.x2) < 1e-6); });
+    if (!cand.length) return svgText(x + w / 2, y + h / 2, 'No ' + (front ? 'front' : 'side') + ' wall drawn yet', { size: 9, fill: DRW.dim, anchor: 'middle' });
+    var key = front ? Math.min.apply(null, cand.map(function(o){ return o.l.y1; })) : Math.max.apply(null, cand.map(function(o){ return o.l.x1; }));
+    var sel = cand.filter(function(o){ return Math.abs((front ? o.l.y1 : o.l.x1) - key) < 0.05; });
+    var walls = sel.map(function(o){ var W = wallLayout(o.l, o.i); var hc = function(al){ return W.a0 + (W.flip ? W.L - al : al); };
+      return { W: W, hc: hc, pts: W.pts.map(function(p){ return [hc(p[0]), p[1]]; }).sort(function(p, q){ return p[0] - q[0]; }), ops: W.ops.map(function(op){ var a1 = hc(op.o0), b1 = hc(op.o1); return { a: Math.min(a1, b1), b: Math.max(a1, b1), sill: op.sill, head: op.head }; }) }; });
+    var h0 = Infinity, h1 = -Infinity, vmax = 0;
+    walls.forEach(function(wl){ wl.pts.forEach(function(p){ h0 = Math.min(h0, p[0]); h1 = Math.max(h1, p[0]); vmax = Math.max(vmax, p[1]); }); });
+    /* the roof seen from this side */
+    var roofs = [];
+    trusses.filter(function(z){ return !isPurOnly(z.style); }).forEach(function(z){
+      var r = roofRect(z), info = trussInfo(z), base = (z.bottom || WALL_H) + (z.heel || 0), along = front ? [r.x0, r.x1] : [r.y0, r.y1];
+      var spanHere = front ? r.spanX : !r.spanX;
+      if (spanHere){
+        var lo = front ? z.x1 : z.y1, hi = front ? z.x2 : z.y2, ovS = r.ovS, slope = Math.tan(info.pitch * Math.PI / 180), prof;
+        if (isGableStyle(z.style)){ var mid = (lo + hi) / 2; prof = [[lo - ovS, base - ovS * slope], [mid, base + (mid - lo) * slope], [hi + ovS, base - ovS * slope]]; }
+        else { var up = (z.hi !== 'min') === true, ends = up ? [[lo - ovS, base - ovS * slope], [hi + ovS, base + (hi - lo + ovS) * slope]] : [[lo - ovS, base + (hi - lo + ovS) * slope], [hi + ovS, base - ovS * slope]]; prof = ends; }
+        roofs.push({ prof: prof });
+      } else roofs.push({ band: [along[0], along[1], z.bottom || WALL_H, base + info.rise] });
+    });
+    roofs.forEach(function(rf){ (rf.prof || [[rf.band[0]], [rf.band[1]]]).forEach(function(p){ h0 = Math.min(h0, p[0]); h1 = Math.max(h1, p[0]); }); vmax = Math.max(vmax, rf.prof ? Math.max.apply(null, rf.prof.map(function(p){ return p[1] + 0.2; })) : rf.band[3] + 0.2); });
+    var mw = Math.max(h1 - h0, 1), mh = Math.max(vmax, 1), padX = 38, padT = 14, padB = 34;
+    var k = Math.min((w - 2 * padX) / mw, (h - padT - padB) / mh), ox = x + (w - mw * k) / 2, oy = y + padT + ((h - padT - padB) + mh * k) / 2;
+    function X(v){ return ox + (v - h0) * k; } function Y(v){ return oy - v * k; }
+    var s = '<line x1="' + (x + 8) + '" y1="' + oy.toFixed(1) + '" x2="' + (x + w - 8) + '" y2="' + oy.toFixed(1) + '" stroke="' + DRW.ink + '" stroke-width="1"/>';
+    /* roof first, then the walls in front of it */
+    roofs.forEach(function(rf){
+      if (rf.prof){ var t2 = 0.2, up2 = rf.prof.map(function(p){ return X(p[0]).toFixed(1) + ',' + Y(p[1] + t2).toFixed(1); }), dn = rf.prof.slice().reverse().map(function(p){ return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); });
+        s += '<polygon points="' + up2.concat(dn).join(' ') + '" fill="' + DRW.roof + '" stroke="' + DRW.ink + '" stroke-width="1"/>'; }
+      else s += '<rect x="' + X(rf.band[0]).toFixed(1) + '" y="' + Y(rf.band[3]).toFixed(1) + '" width="' + ((rf.band[1] - rf.band[0]) * k).toFixed(1) + '" height="' + ((rf.band[3] - rf.band[2]) * k).toFixed(1) + '" fill="' + DRW.roof + '" stroke="' + DRW.ink + '" stroke-width="1"/>';
+    });
+    walls.forEach(function(wl){
+      var p = wl.pts, poly = [[p[0][0], 0]].concat(p, [[p[p.length - 1][0], 0]]);
+      s += '<polygon points="' + poly.map(function(q){ return X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1); }).join(' ') + '" fill="#fff" stroke="' + DRW.ink + '" stroke-width="1.2"/>';
+      wl.ops.forEach(function(op){
+        s += '<rect x="' + X(op.a).toFixed(1) + '" y="' + Y(op.head).toFixed(1) + '" width="' + ((op.b - op.a) * k).toFixed(1) + '" height="' + ((op.head - op.sill) * k).toFixed(1) + '" fill="' + DRW.fill + '" stroke="' + DRW.ink + '" stroke-width=".9"/>';
+        var lab = mmTxt(op.b - op.a) + ' × ' + mmTxt(op.head - op.sill);
+        if ((op.b - op.a) * k > 40) s += svgText(X((op.a + op.b) / 2).toFixed(1), (Y((op.head + op.sill) / 2) + 3).toFixed(1), lab, { size: 9.5, anchor: 'middle', fill: DRW.txt });
+        if (op.sill > 0.05 && op.sill * k > 16) s += dimV(X(op.b) - 6, Y(0), Y(op.sill), mmTxt(op.sill), true);
+      });
+      /* height at each end, and at the apex if there is one */
+      var first = p[0], last = p[p.length - 1];
+      s += dimV(X(first[0]) - 12, Y(0), Y(first[1]), mmTxt(first[1]), true) + dimV(X(last[0]) + 12, Y(0), Y(last[1]), mmTxt(last[1]), false);
+      var top = p.reduce(function(m, q){ return q[1] > m[1] ? q : m; }, p[0]);
+      if (top !== first && top !== last && top[1] > Math.max(first[1], last[1]) + 0.01) s += dimV(X(top[0]), Y(0), Y(top[1]), mmTxt(top[1]), false);
+    });
+    var lineLo = Math.min.apply(null, sel.map(function(o){ return front ? Math.min(o.l.x1, o.l.x2) : Math.min(o.l.y1, o.l.y2); })), lineHi = Math.max.apply(null, sel.map(function(o){ return front ? Math.max(o.l.x1, o.l.x2) : Math.max(o.l.y1, o.l.y2); }));
+    s += dimH(X(lineLo), X(lineHi), oy + 13, mmTxt(lineHi - lineLo), false);
     return s;
   }
   function buildProposalPages(){
@@ -7319,6 +7509,7 @@ body.embed .job{display:none!important}
     TO.mult = 1;
   }
   function gEndZ(z){ var o = Object.assign({}, z); o.gEndWeb = true; return o; }
+  function gEndCount(z){ return trussPos(z).ge.filter(Boolean).length; }
 
   /* ---- Wrappers so the rest of the app knows about levels, hips and gable ends ---- */
   var _trussLines = trussLines;
@@ -7439,7 +7630,7 @@ body.embed .job{display:none!important}
       s.qty = qty; s.group = 'tr'; return s;
     }
     trusses.forEach(function(z){
-      if (z.gEnd && /^(gable|mono|scissor)$/.test(z.style) && trussPos(z).ps.length >= 2) extra.push(sheet(gEndZ(z), 2, 'G', ++gn));
+      if (gEndCount(z)) extra.push(sheet(gEndZ(z), gEndCount(z), 'G', ++gn));
       if (z.style === 'hip'){
         var H = hipLayout(z);
         if (H.commons.length) extra.push(sheet(hipCommonZ(z), H.commons.length, 'T', ++num));
@@ -8221,6 +8412,11 @@ body.embed .job{display:none!important}
     snaps: function(){ return SNAPS.map(function(x){ return { src: x.src, use: x.use !== false, t: x.t }; }); },
     views: function(){ try { return propImages(); } catch (e) { return []; } },
     plan: function(){ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 515 470" font-family="Arial,Helvetica,sans-serif">' + planDrawing(0, 0, 515, 470) + '</svg>'; },
+    /* the estimate's drawings page: floor plan (openings dimensioned), roof plan, front and side elevations */
+    drawings: function(){
+      var svg = function(vw, vh, body){ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" font-family="Arial,Helvetica,sans-serif">' + body + '</svg>'; };
+      return { plan: svg(360, 330, planDrawingDims(0, 0, 360, 330)), roof: svg(290, 330, roofDrawing(0, 0, 290, 330)), front: svg(330, 220, elevDrawing('front', 0, 0, 330, 220)), side: svg(330, 220, elevDrawing('side', 0, 0, 330, 220)) };
+    },
     stats: function(){
       var b = modelBox(), wl = 0, area = 0, nt = 0, cs = [], pitch = null, style = '';
       lines.forEach(function(l){ wl += lineLen(l); });

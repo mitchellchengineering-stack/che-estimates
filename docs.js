@@ -316,6 +316,8 @@ App.Docs = {
       if (!body.children.length || guard > 60) { body.appendChild(el); return; }
       body = newPage(false); return place(el, guard + 1);
     };
+    /* a document meant to fit its first page (an SOP): if it's grown too long, the writing shrinks (to about three quarters at most) so it still fits */
+    if (spec.fitFirst && flowEls[0]) { body.appendChild(flowEls[0]); if (over(body)) this.shrinkFit(body, over); body.removeChild(flowEls[0]); }
     flowEls.forEach(el => place(el));
     if (spec.bottom) {
       const wrap = toEl(`<div class="bottom-wrap">${spec.bottom}</div>`);
@@ -353,9 +355,18 @@ App.Docs = {
        page is full, up to about half as big again. Pages that are already full, or share a list with the next page, stay as they are. */
     if (spec.fill) {
       const shared = new Set(); splits.forEach(s2 => { shared.add(s2.page - 1); shared.add(s2.page); });
-      pages.forEach((p, i) => { if (!shared.has(i)) this.fillPage(p.querySelector('.pg-body'), over); });
+      /* terms and conditions keep their own size */
+      pages.forEach((p, i) => { if (!shared.has(i) && !p.querySelector('.tcs, .saterms')) this.fillPage(p.querySelector('.pg-body'), over); });
     }
     return { host, pages };
+  },
+  shrinkFit(b, over) {
+    const els = [...b.querySelectorAll('*')].filter(el => !el.closest('svg') && !/^(IMG|INPUT|SELECT|TEXTAREA|BR|CANVAS)$/.test(el.tagName));
+    const base = els.map(el => { const cs = getComputedStyle(el); return [parseFloat(cs.fontSize) || 12, /px$/.test(cs.lineHeight) ? parseFloat(cs.lineHeight) : null]; });
+    const apply = f => els.forEach((el, i) => { el.style.fontSize = (base[i][0] * f).toFixed(2) + 'px'; if (base[i][1]) el.style.lineHeight = (base[i][1] * f).toFixed(2) + 'px'; });
+    let lo = 0.74, hi = 1;
+    for (let it = 0; it < 9; it++) { const mid = (lo + hi) / 2; apply(mid); if (over(b)) hi = mid; else lo = mid; }
+    apply(lo);
   },
   fillPage(b, over) {
     if (!b || !b.children.length) return;

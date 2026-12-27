@@ -1,6 +1,25 @@
 # CH Engineering Estimates
 
-## Latest update (version 54): PDF logo, page filling and watermark
+## Latest update (version 57): terms and conditions size
+
+1. **Upload all the files** (including docs.js, index.html and version.json) and commit.
+
+---
+
+## Earlier update (version 56): estimate pictures and drawings page
+
+1. **Upload all the files** (including framepro.html, fpro.js, estlayout.js, app.css, index.html and version.json) and commit.
+2. For an estimate you've already made, open its design in CH FramePro once (it saves itself) so the drawings page is made.
+
+---
+
+## Earlier update (version 55): CH FramePro walls, trusses and lintels
+
+1. **Upload all the files** (including framepro.html, docs.js, team.js, index.html and version.json) and commit.
+
+---
+
+## Earlier update (version 54): PDF logo, page filling and watermark
 
 1. **Upload all the files** (including docs.js, app.css, team.js, hr.js, hrcontracts.js, accounts.js, supply.js, reports.js, index.html and version.json) and commit.
 
