@@ -845,6 +845,8 @@ body.embed .job{display:none!important}
           <button class="btn2" id="frameOnlyBtn" type="button" aria-pressed="false">Frame only</button>
           <button class="btn2" id="logoBtn" type="button" aria-pressed="true">Logo on ground</button>
           <button class="btn2" id="gridBtn" type="button" aria-pressed="true">Grid</button>
+          <button class="btn2" id="holesBtn" type="button" aria-pressed="true">Service holes</button>
+          <button class="btn2" id="screwsBtn" type="button" aria-pressed="true">Screws</button>
           <button class="btn2" id="snapBtn" type="button">Snapshot</button>
           <button class="btn2 primary" id="presentBtn" type="button">Present</button>
           <button class="btn2" id="fitBtn" type="button">Fit view</button>
@@ -856,7 +858,7 @@ body.embed .job{display:none!important}
         <div class="measure-tip" id="measureTip" hidden></div>
         <div class="pres-bar" id="presBar" hidden role="toolbar" aria-label="Presentation controls">
           <span class="pres-grp"><button type="button" data-view="iso">3D</button><button type="button" data-view="front">Front</button><button type="button" data-view="right">Right</button><button type="button" data-view="back">Back</button><button type="button" data-view="left">Left</button><button type="button" data-view="aerial">Aerial</button></span>
-          <span class="pres-grp"><button type="button" id="pRoof" aria-pressed="false">Frame only</button><button type="button" id="pLogo" aria-pressed="true">Logo</button><button type="button" id="pGrid" aria-pressed="true">Grid</button><button type="button" id="pSnap">Snapshot</button></span>
+          <span class="pres-grp"><button type="button" id="pRoof" aria-pressed="false">Frame only</button><button type="button" id="pLogo" aria-pressed="true">Logo</button><button type="button" id="pGrid" aria-pressed="true">Grid</button><button type="button" id="pHoles" aria-pressed="true">Holes</button><button type="button" id="pScrews" aria-pressed="true">Screws</button><button type="button" id="pSnap">Snapshot</button></span>
           <button type="button" id="pExit" class="pres-exit">Exit</button>
         </div>
       </div>
@@ -2135,7 +2137,7 @@ body.embed .job{display:none!important}
     if (h === null || h < 0.3) h = wallProps(l).h;
     var apx = null;
     if (pApex.checked){
-      var ap = parseMm(pApexPos.value), ah = parseMm(pApexH.value);
+      var Ld0 = lineLen(l), ap = pRake.value === 'mono' ? (pMonoEnd.value === 'start' ? 0 : Ld0) : parseMm(pApexPos.value), ah = parseMm(pApexH.value);
       if (ap !== null && ah !== null) apx = { pos: ap, h: ah };
     }
     return { h: h, apex: apx, flip: pFlip.checked, portal: null };
@@ -2662,6 +2664,7 @@ body.embed .job{display:none!important}
   document.getElementById('extraClear').addEventListener('click', function(){ pExtra = { studs: [], nogs: [] }; bvNote = ''; renderBraceView(); });
   document.getElementById('braceClear').addEventListener('click', function(){ pBraces = []; renderBraceView(); });
   [pH, pApexPos, pApexH].forEach(function(el){ el.addEventListener('input', function(){ renderBraceView(); }); });
+  [pRake, pMonoEnd].forEach(function(el){ el.addEventListener('change', function(){ renderBraceView(); }); });
   pApex.addEventListener('change', function(){ renderBraceView(); });
   pNog.addEventListener('input', function(){ renderBraceView(); });
   /* Flipping the start mirrors what is already set so it stays in the same place on the wall. */
@@ -2671,6 +2674,7 @@ body.embed .job{display:none!important}
     var Ld = lineLen(l), Lx = wallLayout(l, selLine, { h: WALL_H, apex: null, openings: [], flip: false }).L;
     var ap = parseMm(pApexPos.value);
     if (ap !== null) pApexPos.value = Math.round(clamp(Lx - ap, 0, Ld) * 1000);
+    if (pRake.value === 'mono') pMonoEnd.value = pMonoEnd.value === 'start' ? 'end' : 'start';
     pOpens = pOpens.map(mirrorOpening);
     pBraces = pBraces.map(function(b){ var o = { p: r3(Ld - b.p), z: b.z }; if (b.d) o.d = b.d === 'l' ? 'r' : 'l'; return o; });
     pExtra = { studs: pExtra.studs.map(function(p){ return r3(Ld - p); }).sort(function(p, q){ return p - q; }), nogs: pExtra.nogs.map(function(n){ return { a: r3(Ld - n.b), b: r3(Ld - n.a), h: n.h }; }) };
@@ -5164,7 +5168,9 @@ body.embed .job{display:none!important}
     var portal = portalOf(draft && ('portal' in draft) ? draft.portal : l.portal);
     var pts = [[0, H], [L, H]];
     if (apex){
-      var ap = clamp(apex.pos, 0, L), Ha = apex.h;
+      /* a mono wall (high point at the start or end of the line) is high right at the end of the frame, with the end stud at that
+         height; a gable apex allows for the corner extension at the start */
+      var lenD = b - a, ap = apex.pos <= 0.001 ? 0 : apex.pos >= lenD - 0.001 ? L : clamp(apex.pos + eS, 0, L), Ha = apex.h;
       if (ap <= 0) pts = [[0, Ha], [L, H]];
       else if (ap >= L) pts = [[0, H], [L, Ha]];
       else pts = [[0, H], [ap, Ha], [L, H]];
@@ -5288,8 +5294,9 @@ body.embed .job{display:none!important}
         var n0 = c0.c + STUD_W / 2, n1 = c1.c - STUD_W / 2, mid = (n0 + n1) / 2;
         if (n1 - n0 <= 0.001) continue;
         if (ops.some(function(o){ return mid > o.o0 && mid < o.o1; })) continue;
-        var ns = nogSpans(n0, n1, hn + NOG_T / 2);
-        if (ns.umax <= hn + NOG_T) continue;
+        /* a nog carries on until it meets the top plate: it stops where the underside of the plate comes down to its centre line */
+        var ns = nogSpans(n0, n1, hn);
+        if (ns.umax <= hn + 0.001) continue;
         ns.spans.forEach(function(sp){
           if (sp[1] - sp[0] <= 0.001) return;
           segs.push({ q: q, a: sp[0], b: sp[1], f0: sp[0] <= n0 + 1e-6, f1: sp[1] >= n1 - 1e-6 });
@@ -5340,6 +5347,20 @@ body.embed .job{display:none!important}
     return { s: lowLeft ? c0.c : c1.c, f: lowLeft ? c1.c : c0.c, yDn: cell.lo + NOG_T / 2, yUp: hiTop - NOG_T / 2 };
   }
 
+  /* Screw heads (black, on a dimple) on both faces of a wall, in one instanced batch per wall so big houses stay quick. */
+  function addScrews(gw, l, horiz, flip, a0, L, list){
+    if (!gw || !list.length) return;
+    S3.matScrew = S3.matScrew || new THREE.MeshLambertMaterial({ color: 0x141414 });
+    S3.matDimple = S3.matDimple || new THREE.MeshLambertMaterial({ color: 0x9aa3a8 });
+    var head = new THREE.CylinderGeometry(0.0048, 0.0048, 0.003, 12), dimple = new THREE.CylinderGeometry(0.0078, 0.0078, 0.0012, 16);
+    [head, dimple].forEach(function(g2){ if (horiz) g2.rotateX(Math.PI / 2); else g2.rotateZ(Math.PI / 2); });
+    var n = list.length * 2, mh = new THREE.InstancedMesh(head, S3.matScrew, n), md = new THREE.InstancedMesh(dimple, S3.matDimple, n), m4 = new THREE.Matrix4(), k = 0;
+    list.forEach(function(p){ var al = flip ? L - p[0] : p[0];
+      [-1, 1].forEach(function(sd){ var off = sd * (WALL_T / 2 + 0.0022), offD = sd * (WALL_T / 2 + 0.0008);
+        m4.makeTranslation(horiz ? a0 + al : l.x1 + off, p[1], horiz ? -l.y1 + off : -(a0 + al)); mh.setMatrixAt(k, m4);
+        m4.makeTranslation(horiz ? a0 + al : l.x1 + offD, p[1], horiz ? -l.y1 + offD : -(a0 + al)); md.setMatrixAt(k, m4); k++; }); });
+    [mh, md].forEach(function(m){ m.instanceMatrix.needsUpdate = true; m.userData = { screw: true }; m.visible = typeof UI === "undefined" || UI.screws !== false; gw.add(m); });
+  }
   /* Builds every wall, truss and roof panel into group g. When TO is set it only totals the members instead (the take off). */
   function buildModel(g){
     var half = WALL_T / 2;
@@ -5360,6 +5381,7 @@ body.embed .job{display:none!important}
         var vert = !rot && sUp > sAlong, sz = horiz ? (flip ? -1 : 1) : (flip ? 1 : -1), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
         /* service holes come in as points on the wall (along, height); turn them into distances along this member */
         if (opt && opt.holesFlat) opt.holes = opt.holesFlat;
+        if (typeof UI !== 'undefined' && UI.holes === false && opt){ opt = Object.assign({}, opt); delete opt.holes; }
         var hz = opt && opt.holes ? opt.holes.map(function(p){ return vert || cee ? p[1] - up : sz * ((p[0] - along) * cr + (p[1] - up) * sr); }).filter(function(z){ var L2 = (vert || cee ? sUp : sAlong) / 2; return Math.abs(z) < L2 - 0.03; }) : [];
         var cz = opt && opt.cuts ? opt.cuts.map(function(c){ var z0 = sz * (c[0] - along), z1 = sz * (c[1] - along); return [Math.min(z0, z1), Math.max(z0, z1)]; }) : [];
         if (!IFCX && (hz.length || cz.length)){
@@ -5380,6 +5402,9 @@ body.embed .job{display:none!important}
         gw.add(edges);
       }
       var nogC = Math.max(wallProps(l).nog, 0.05);
+      var screws = [];
+      /* a screw through two lined-up dimples, on both faces of the wall, at (along, height) */
+      function screw(u, v){ if (!TO && !IFCX && isFinite(u) && isFinite(v)) screws.push([u, v]); }
       /* service holes for a member from (u0, v0) to (u1, v1): one wherever it crosses a service line */
       function svc(u0, v0, u1, v1){ var out = []; SERVICE_H.forEach(function(h){ var lo = Math.min(v0, v1), hi = Math.max(v0, v1); if (h <= lo + 0.03 || h >= hi - 0.03) return; var k = Math.abs(v1 - v0) < 1e-6 ? null : (h - v0) / (v1 - v0); if (k === null) return; out.push([u0 + (u1 - u0) * k, h]); }); return out; }
       function studSvc(c, y0, y1){ return { holes: svc(c, y0, c, y1) }; }
@@ -5423,7 +5448,8 @@ body.embed .job{display:none!important}
         var yr = k.kind ? [PLATE_T, k.top] : studRange(l.adj, r3(k.c - W.ea), PLATE_T, k.top, W.roofAt(k.c));
         if (!TO || true){ if (Math.abs(yr[0] - PLATE_T) < 1e-6) yr[0] -= INSET; if (Math.abs(yr[1] - k.top) < 1e-6) yr[1] += INSET; }
         var sh = yr[1] - yr[0];
-        if (sh > 0.01){ TT = k.kind || 'Stud'; member(k.c, yr[0] + sh / 2, STUD_W, sh, 0, null, 0, 0, studSvc(k.c, yr[0], yr[1])); }
+        if (sh > 0.01){ TT = k.kind || 'Stud'; member(k.c, yr[0] + sh / 2, STUD_W, sh, 0, null, 0, 0, studSvc(k.c, yr[0], yr[1]));
+          if (yr[0] < PLATE_T / 2) screw(k.c, PLATE_T / 2); if (yr[1] > k.top + PLATE_T / 2) screw(k.c, k.top + PLATE_T / 2); }
       });
       TT = 'Plaster stud';
       W.plaster.forEach(function(k){
@@ -5458,7 +5484,7 @@ body.embed .job{display:none!important}
         member((u0 + u1) / 2, vt, span, NOG_T);
         TT = 'Lintel web';
         [u0 + STUD_W / 2, u1 - STUD_W / 2].forEach(function(uu){
-          if (vt - vb > 0.02) member(uu, (vb + vt) / 2, STUD_W, vt - vb, 0, null, 0, 0, { holes: svc(uu, vb, uu, vt) });
+          if (vt - vb > 0.02){ member(uu, (vb + vt) / 2, STUD_W, vt - vb, 0, null, 0, 0, { holes: svc(uu, vb, uu, vt) }); screw(uu, vb); screw(uu, vt); }
         });
         /* Webs as on the fabrication drawing: they rise to the middle and fall again, with a post at each panel point between. */
         var la = o.o0 - STUD_W / 2, lb = o.o1 + STUD_W / 2, LB2 = lb - la, np = Math.max(2, Math.round(LB2 / 0.52)), nx = [];
@@ -5474,6 +5500,7 @@ body.embed .job{display:none!important}
       function brace(u0, v0, u1, v1){
         TT = 'K brace';
         member((u0 + u1) / 2, (v0 + v1) / 2, Math.hypot(u1 - u0, v1 - v0), NOG_T, Math.atan2(v1 - v0, u1 - u0), null, 0, 0, { holes: svc(u0, v0, u1, v1) });
+        screw(u0, v0); screw(u1, v1);
       }
       var nogRowsM = wallNogRows(W, nogC);
       for (var bq = 0; bq < cols.length - 1; bq++){
@@ -5511,12 +5538,19 @@ body.embed .job{display:none!important}
           else {
             var na = runSegs[0].a, nb = runSegs[runSegs.length - 1].b, cuts = [], holes = [];
             for (var r2 = 0; r2 < runSegs.length - 1; r2++) cuts.push([runSegs[r2].b, runSegs[r2 + 1].a]);
-            runSegs.forEach(function(s2){ if (s2.b - s2.a > 0.15){ holes.push([s2.a + 0.045, row.hn]); holes.push([s2.b - 0.045, row.hn]); } });
+            /* a nog is one solid member with punch-outs for the studs: a service hole near each end, or one in the middle if it's under 600 mm.
+               A hole that would land on a stud punch-out moves into the steel beside it. */
+            var inSteel = function(x){ var best = null, bd = 1e9; runSegs.forEach(function(s2){ var lo = s2.a + 0.025, hi = s2.b - 0.025; if (hi < lo) return; var v = Math.max(lo, Math.min(hi, x)), d = Math.abs(v - x); if (d < bd){ bd = d; best = v; } }); return best; };
+            (nb - na < 0.6 ? [(na + nb) / 2] : [na + 0.1, nb - 0.1]).forEach(function(x){ var v = inSteel(x); if (v !== null) holes.push([v, row.hn]); });
             member((na + nb) / 2, row.hn, nb - na, NOG_T, 0, null, 0, 0, { cuts: cuts, holesFlat: holes, wide: 0.0012 });
+            /* screws where the nog crosses each stud, and into the stud at each end */
+            cuts.forEach(function(c){ screw((c[0] + c[1]) / 2, row.hn); });
+            if (na > STUD_W / 2) screw(na - STUD_W / 2, row.hn); if (nb < W.L - STUD_W / 2) screw(nb + STUD_W / 2, row.hn);
           }
           runSegs = []; run = 0;
         }
       });
+      if (screws.length) addScrews(gw, l, horiz, flip, a0, L, screws);
     });
     trusses.forEach(function(z, zi){
       if (TO){ takeoffZone(z, zi); return; }
@@ -6055,10 +6089,23 @@ body.embed .job{display:none!important}
     var nn = 0;
     for (var h2 = nogC; h2 < maxTop - NT; h2 += nogC){
       var row = vm.filter(function(d){ return d.lo <= h2 + 1 && d.hi >= h2 - 1; }).sort(function(p, q){ return p.c - q.c; });
+      /* where the top plate slopes down past the last stud that reaches this nog, the nog carries on until the plate meets its centre line */
+      var under = function(x){ return (W.roofAt(x / M) - PLATE_T) * M; };
+      var meet = function(xIn, xOut){ var lo = xIn, hi = xOut; for (var it = 0; it < 30; it++){ var m2 = (lo + hi) / 2; if (under(m2) >= h2) lo = m2; else hi = m2; } return lo; };
+      var allV = vm.slice().sort(function(p, q){ return p.c - q.c; });
+      if (row.length){
+        var f0 = row[0], fl = row[row.length - 1];
+        var before = allV.filter(function(d){ return d.c < f0.c - 1 && d.lo <= h2 + 1; }).pop(), after = allV.filter(function(d){ return d.c > fl.c + 1 && d.lo <= h2 + 1; })[0];
+        var ext = [];
+        if (before && before.hi < h2 - 1){ var xe = meet(f0.c - SW / 2, before.c + SW / 2); if (f0.c - SW / 2 - xe > 5) ext.push([xe, f0.c - SW / 2]); }
+        if (after && after.hi < h2 - 1){ var xe2 = meet(fl.c + SW / 2, after.c - SW / 2); if (xe2 - (fl.c + SW / 2) > 5) ext.push([fl.c + SW / 2, xe2]); }
+        ext.forEach(function(ex){ var md = (ex[0] + ex[1]) / 2; if (ops.some(function(o){ return md > o.o0 && md < o.o1 && h2 < o.head + NT; })) return;
+          nn++; body += hz(ex[0], ex[1], h2 + NT / 2, NT) + ((ex[1] - ex[0]) * k > 34 ? fdLabel('N' + nn, X(md), Y(h2), 0) : ''); len += ex[1] - ex[0]; });
+      }
       for (var r = 0; r < row.length - 1; r++){
         var a2 = row[r].c + SW / 2, b2 = row[r + 1].c - SW / 2, mid = (a2 + b2) / 2;
         if (b2 - a2 <= 1) continue;
-        if (h2 + NT > Math.min(row[r].hi, row[r + 1].hi) + 1) continue;
+        if (h2 > Math.min(row[r].hi, row[r + 1].hi) + 1) continue;
         if (ops.some(function(o){ return mid > o.o0 && mid < o.o1 && (LB ? h2 < o.nog - 1 : h2 < o.head + NT) && h2 < o.head + NT + (LB ? 1e6 : 0); })) continue;
         nn++; body += hz(a2, b2, h2 + NT / 2, NT) + ((b2 - a2) * k > 34 ? fdLabel('N' + nn, X(mid), Y(h2), 0) : ''); len += b2 - a2;
       }
@@ -6433,8 +6480,8 @@ body.embed .job{display:none!important}
      Logo on the 3D ground, frame only view, presentation mode, snapshots, trace over a plan, drawing tips,
      docked wall panel, client proposal PDF and revisions. */
   var UI = { logo: true, tips: true, frameOnly: false };
-  try { var ui0 = JSON.parse(localStorage.getItem('ch3d:ui') || '{}'); if (ui0 && typeof ui0 === 'object'){ if (ui0.logo === false) UI.logo = false; if (ui0.tips === false) UI.tips = false; if (ui0.grid === false) UI.grid = false; } } catch (e) {}
-  function saveUI(){ try { localStorage.setItem('ch3d:ui', JSON.stringify({ logo: UI.logo, tips: UI.tips, grid: UI.grid !== false })); } catch (e) {} }
+  try { var ui0 = JSON.parse(localStorage.getItem('ch3d:ui') || '{}'); if (ui0 && typeof ui0 === 'object'){ if (ui0.logo === false) UI.logo = false; if (ui0.tips === false) UI.tips = false; if (ui0.grid === false) UI.grid = false; if (ui0.holes === false) UI.holes = false; if (ui0.screws === false) UI.screws = false; } } catch (e) {}
+  function saveUI(){ try { localStorage.setItem('ch3d:ui', JSON.stringify({ logo: UI.logo, tips: UI.tips, grid: UI.grid !== false, holes: UI.holes !== false, screws: UI.screws !== false })); } catch (e) {} }
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function setPressed(id, on){ var b = $(id); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -6499,8 +6546,12 @@ body.embed .job{display:none!important}
     placeLogo(); render3D(); PROPV.sig = '';
   }
   /* grid on or off, for cleaner snapshots */
-  function applyGrid(){ if (S3 && S3.grid) S3.grid.visible = UI.grid !== false; if (S3 && S3.origin) S3.origin.forEach(function(m){ m.visible = UI.grid !== false; }); setPressed('gridBtn', UI.grid !== false); setPressed('pGrid', UI.grid !== false); }
+  function applyGrid(){ if (S3 && S3.grid) S3.grid.visible = UI.grid !== false; if (S3 && S3.origin) S3.origin.forEach(function(m){ m.visible = UI.grid !== false; }); setPressed('gridBtn', UI.grid !== false); setPressed('pGrid', UI.grid !== false); setPressed('holesBtn', UI.holes !== false); setPressed('pHoles', UI.holes !== false); setPressed('screwsBtn', UI.screws !== false); setPressed('pScrews', UI.screws !== false); }
   function toggleGrid(){ UI.grid = UI.grid === false; saveUI(); applyGrid(); render3D(); PROPV.sig = ''; }
+  /* screws only need showing or hiding; service holes rebuild the model without them */
+  function applyScrews(){ if (S3 && S3.scene) S3.scene.traverse(function(o){ if (o.userData && o.userData.screw) o.visible = UI.screws !== false; }); setPressed('screwsBtn', UI.screws !== false); setPressed('pScrews', UI.screws !== false); }
+  function toggleScrews(){ UI.screws = UI.screws === false; saveUI(); applyScrews(); render3D(); PROPV.sig = ''; }
+  function toggleHoles(){ UI.holes = UI.holes === false; saveUI(); setPressed('holesBtn', UI.holes !== false); setPressed('pHoles', UI.holes !== false); if (S3) S3.sig = null; build3D(); PROPV.sig = ''; }
   function toggleFrameOnly(){
     UI.frameOnly = !UI.frameOnly;
     setPressed('frameOnlyBtn', UI.frameOnly); setPressed('pRoof', UI.frameOnly);
@@ -6611,6 +6662,8 @@ body.embed .job{display:none!important}
   $('snapBtn').addEventListener('click', takeSnapshot);
   $('logoBtn').addEventListener('click', toggleLogo);
   $('gridBtn').addEventListener('click', toggleGrid);
+  $('holesBtn').addEventListener('click', toggleHoles);
+  $('screwsBtn').addEventListener('click', toggleScrews);
   $('frameOnlyBtn').addEventListener('click', toggleFrameOnly);
   $('presBar').addEventListener('click', function(e){
     var b = e.target.closest('button');
@@ -6620,6 +6673,8 @@ body.embed .job{display:none!important}
     if (b.id === 'pRoof') toggleFrameOnly();
     else if (b.id === 'pLogo') toggleLogo();
     else if (b.id === 'pGrid') toggleGrid();
+    else if (b.id === 'pHoles') toggleHoles();
+    else if (b.id === 'pScrews') toggleScrews();
     else if (b.id === 'pSnap') takeSnapshot();
     else if (b.id === 'pExit') endPresent();
   });
