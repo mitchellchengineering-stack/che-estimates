@@ -70,7 +70,7 @@
     const after = [`<section class="blk">${D.h2('Terms in short')}<div class="saterms">${T.map(([t, d]) => `<p><b>${e(t)}.</b> ${e(d)}</p>`).join('')}</div>`
       + `<div class="sadecl">${D.h2('Declaration and acceptance')}<p class="fpara">${e(cust)} agrees to buy, and ${e(ent)} agrees to supply, the goods and services described in this agreement for the price stated, on the terms above. The person signing for ${e(cust)} confirms they are authorised to do so.</p>
         <div class="sasigs"><div><p class="who">Signed for ${e(cust)}</p>${sig('Signature', '')}${sig('Print name', x.theirName)}${sig('Position', x.theirTitle)}${sig('Date', '')}</div><div><p class="who">Signed for ${e(ent)}</p>${sig('Signature', '')}${sig('Print name', x.ourName)}${sig('Position', x.ourTitle)}${sig('Date', '')}</div></div></div></section>`];
-    return { form: true, noBar: true, supply: true, theme: 'estimate', logo: b.logo, head, run, foot, flow, bottom: '', after, number: 'Supply agreement' };
+    return { form: true, noBar: true, supply: true, theme: 'estimate', logo: b.logo, head, run, foot, flow, bottom: '', after, number: 'Supply agreement', fill: true, watermark: true };
   };
   SA.fileName = x => `Supply agreement - ${(x.project || x.customer || 'draft').replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
   SA.folder = async () => App.G.folder('Supply agreements', await App.G.folder('Accounts', st.rootId));

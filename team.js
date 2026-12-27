@@ -240,7 +240,7 @@
     return `<section class="blk sop-tr">${boxes([['Name', p ? p.name : ''], ['Role', p ? p.role : ''], ['Start date', p && p.started ? App.fmtLong(p.started) : '']])}<p class="sop-ini-h">Initials</p>${groups}
       <p class="sop-h">Signed</p><p class="sop-p">${e(d.declEmp || '')}</p>${sigs(['Employee signature', 'Date', `Inducted by (${(d.trainers || T.trainers()).join(', ')})`])}</section>`;
   };
-  const base = (d, label, number, sub) => ({ head: D().fullHead(label, number, sub ? [['', sub]] : []), run: D().runHead(number, label), foot: D().footFull(false), bottom: '', after: [], number });
+  const base = (d, label, number, sub) => ({ head: D().fullHead(label, number, sub ? [['', sub]] : []), run: D().runHead(number, label), foot: D().footFull(false), bottom: '', after: [], number, fill: true, watermark: true });
   T.signSpec = (d, m, p) => {
     const v = `Version ${d.version || 1}`;
     if (d.type !== 'sop') return Object.assign(base(d, d.type === 'ppe' ? 'PPE issue record' : 'Induction checklist', d.title, v), { flow: [T.formSection(d, p)] });
@@ -269,7 +269,7 @@
   T.manualSpec = () => {
     const ds = T.docs();
     const toc = GROUPS.map(g => { const x = ds.filter(d => d.group === g); return x.length ? `<p class="sop-h grp">${e(g)}</p>${x.map(d => `<div class="sop-toc"><span>${e(d.title)}${d.applies && d.applies.length ? ` <em>(${e(d.applies.join(', '))})</em>` : ''}</span><span>Version ${d.version || 1}</span></div>`).join('')}` : ''; }).join('');
-    return { head: D().fullHead('Training and SOP manual', 'Contents', [['As at', App.fmtLong(App.today())], ['Documents', String(ds.length)]]), run: D().runHead('Training and SOP manual', ''), foot: D().footFull(false), bottom: '', number: 'Manual',
+    return { fill: true, watermark: true, head: D().fullHead('Training and SOP manual', 'Contents', [['As at', App.fmtLong(App.today())], ['Documents', String(ds.length)]]), run: D().runHead('Training and SOP manual', ''), foot: D().footFull(false), bottom: '', number: 'Manual',
       flow: [`<section class="blk sop-body"><div data-items>${toc}</div><p class="sop-p" style="margin-top:12px">Every SOP has a version number. Older versions are kept in Framework, with who signed them and when.</p></section>`],
       after: ds.filter(d => d.type === 'sop').map(d => T.body(d).replace('<section class="blk sop-body">', `<section class="blk sop-body"><h2 class="h2" data-title="${e(d.title)}">${e(d.title)}<span class="hs">Version ${d.version || 1}</span></h2>`)) };
   };
@@ -284,7 +284,7 @@
     const rows = T.units().map(u => ({ u, s: T.status(p, u) }));
     const done = rows.filter(r => r.s.k !== 'none'); const none = rows.filter(r => r.s.k === 'none');
     const tk = (p.tickets || []).filter(t => !t.na); const talks = (st.data.talks || []).filter(t => !t.deleted && (t.attendees || []).includes(p.name));
-    return { head: D().fullHead('Training record', p.name, [['Role', p.role || ''], ['Started', p.started ? App.fmtLong(p.started) : ''], ['Printed', App.fmtLong(App.today())]]), run: D().runHead(p.name, 'Training record'), foot: D().footFull(false), bottom: '', after: [], number: p.name,
+    return { fill: true, watermark: true, head: D().fullHead('Training record', p.name, [['Role', p.role || ''], ['Started', p.started ? App.fmtLong(p.started) : ''], ['Printed', App.fmtLong(App.today())]]), run: D().runHead(p.name, 'Training record'), foot: D().footFull(false), bottom: '', after: [], number: p.name,
       flow: [D().blk(`${D().h2('Signed documents')}<table class="dt"><thead><tr><th>Document</th><th>Version</th><th>Status</th><th>Signed</th><th>Trainer</th></tr></thead><tbody data-items>${done.map(r => `<tr><td>${e(r.u.label)}</td><td>v${r.s.s.version || 1}</td><td>${STAT[r.s.k][0]}</td><td>${fdate(r.s.s.date)}</td><td>${e(r.s.s.trainer || '')}</td></tr>`).join('') || '<tr><td colspan="5">Nothing signed yet.</td></tr>'}</tbody></table>`),
         D().blk(`${D().h2('Not trained on (not allowed to use)')}<p>${none.map(r => e(r.u.label)).join(', ') || 'Nothing. Trained on everything.'}</p>`),
         D().blk(`${D().h2('Licences')}<p>${tk.map(t => `${e(t.name)}${t.expiry ? ` (expires ${fdate(t.expiry)})` : ''}`).join(' · ') || 'None recorded.'}</p>`),

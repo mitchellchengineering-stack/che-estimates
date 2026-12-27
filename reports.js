@@ -17,7 +17,7 @@
     /* theme: office (default), safety, factory, workshop, or estimate (keeps the Axxis and NASH logos) */
     spec(kicker, title, meta, flow, theme = 'office') {
       const by = st.me().name || '';
-      return { theme, head: D().fullHead(kicker, title, meta.concat([['Printed', App.fmtStamp(Date.now())], ['By', by]])), run: D().runHead(title, kicker), foot: D().footFull(theme === 'estimate'), flow, bottom: '', after: [], number: title };
+      return { fill: theme === 'safety', watermark: theme === 'safety', theme, head: D().fullHead(kicker, title, meta.concat([['Printed', App.fmtStamp(Date.now())], ['By', by]])), run: D().runHead(title, kicker), foot: D().footFull(theme === 'estimate'), flow, bottom: '', after: [], number: title };
     },
     show(title, spec, fileName) {
       spec.flow = (spec.flow || []).filter(Boolean);

@@ -1,6 +1,12 @@
 # CH Engineering Estimates
 
-## Latest update (version 53): nogs on raked walls
+## Latest update (version 54): PDF logo, page filling and watermark
+
+1. **Upload all the files** (including docs.js, app.css, team.js, hr.js, hrcontracts.js, accounts.js, supply.js, reports.js, index.html and version.json) and commit.
+
+---
+
+## Earlier update (version 53): nogs on raked walls
 
 1. **Upload all the files** (including framepro.html, index.html and version.json) and commit.
 

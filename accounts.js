@@ -106,7 +106,7 @@
     ];
     const terms = AC.terms(k);
     const after = [`<section class="blk tcs"><h1 class="h1" data-title="Terms of Trade">Terms of Trade</h1><ol data-items>${terms.map(t => `<li>${t.t ? `<b>${e(t.t)}.</b> ` : ''}${e(fillT(k, t.d || ''))}</li>`).join('')}</ol></section>`];
-    return { form: true, noBar: true, theme: 'estimate', logo: b.logo, head, run, foot, flow, bottom: '', after, number: 'Account application' };
+    return { form: true, noBar: true, theme: 'estimate', logo: b.logo, head, run, foot, flow, bottom: '', after, number: 'Account application', fill: true, watermark: true };
   };
   AC.fileName = k => `${AC.biz(k).label} account application.pdf`;
   A.accPdf = async el => { const k = el.dataset.k; App.toast('Making the PDF…'); try { const blob = await App.Docs.toPdf(AC.spec(k)); App.download(AC.fileName(k), blob, 'application/pdf'); if (st.mode === 'drive') { try { await App.G.uploadOrReplace({ name: AC.fileName(k), parent: await App.G.folder('Account applications', await App.G.folder('Accounts', st.rootId)), blob, mime: 'application/pdf' }); } catch (er) { /* the download still worked */ } } } catch (er) { App.toast(er.message, 'err', 6000); } };

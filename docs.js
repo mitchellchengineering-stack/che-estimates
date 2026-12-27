@@ -178,7 +178,7 @@ App.Docs = {
     }
     const tcs = s.tcs.filter(Boolean);
     const after = tcs.length ? [`<section class="blk tcs"><h1 class="h1" data-title="Terms and conditions">Terms and conditions</h1><ol data-items>${tcs.map(t => { const m = t.match(/^([^:]{2,40}):\s*(.*)$/); return `<li>${m ? `<b>${this.e(m[1])}.</b> ${this.e(m[2])}` : this.e(t)}</li>`; }).join('')}</ol></section>`] : [];
-    return {
+    return { fill: true,
       compact: est.type !== 'ft', balance: est.type !== 'ft',
       head: this.fullHead(est.type === 'ft' ? 'Frame and truss estimate' : 'Estimate', num, meta),
       run: this.runHead(num, [est.heading || (est.ft && est.ft.projectName), who].filter(Boolean).join(', ')),
@@ -277,7 +277,7 @@ App.Docs = {
     const pages = [];
     const toEl = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     const newPage = first => {
-      const p = toEl(`<div class="pg${spec.landscape ? ' land' : ''}${spec.theme && spec.theme !== 'estimate' ? ' theme-cover' : ''}${spec.compact ? ' compact' : ''}${spec.batten ? ' batten' : ''}${spec.measure ? ' measure' : ''}${spec.form ? ' form' : ''}${spec.supply ? ' supply' : ''}${spec.minimal !== false ? ' minimal' : ''}"><img class="pg-wm" src="${spec.logo || 'logo.png'}" alt="">${spec.noBar || spec.minimal !== false ? '' : '<div class="pg-bar"></div>'}${first ? spec.head : spec.run}<div class="pg-body"></div>${spec.foot}</div>`);
+      const p = toEl(`<div class="pg${spec.landscape ? ' land' : ''}${spec.theme && spec.theme !== 'estimate' ? ' theme-cover' : ''}${spec.compact ? ' compact' : ''}${spec.batten ? ' batten' : ''}${spec.measure ? ' measure' : ''}${spec.form ? ' form' : ''}${spec.supply ? ' supply' : ''}${spec.minimal !== false ? ' minimal' : ''}${spec.watermark ? ' wm-on' : ''}"><img class="pg-wm" src="${spec.logo || 'logo.png'}" alt="">${spec.noBar || spec.minimal !== false ? '' : '<div class="pg-bar"></div>'}${first ? spec.head : spec.run}<div class="pg-body"></div>${spec.foot}</div>`);
       host.appendChild(p); pages.push(p); return p.querySelector('.pg-body');
     };
     const over = b => b.scrollHeight > b.clientHeight + 1;
@@ -349,7 +349,26 @@ App.Docs = {
     (spec.after || []).forEach(h => { body = newPage(false); place(toEl(h)); });
     pages.forEach((p, i) => { p.querySelectorAll('.pn').forEach(x => x.textContent = i + 1); p.querySelectorAll('.pt').forEach(x => x.textContent = pages.length); });
     await imgsReady(host);
+    /* Use spare space: on a page that stands on its own (nothing carried on from or to another page), make the writing bigger until the
+       page is full, up to about half as big again. Pages that are already full, or share a list with the next page, stay as they are. */
+    if (spec.fill) {
+      const shared = new Set(); splits.forEach(s2 => { shared.add(s2.page - 1); shared.add(s2.page); });
+      pages.forEach((p, i) => { if (!shared.has(i)) this.fillPage(p.querySelector('.pg-body'), over); });
+    }
     return { host, pages };
+  },
+  fillPage(b, over) {
+    if (!b || !b.children.length) return;
+    const top = () => b.getBoundingClientRect().top;
+    const used = () => Math.max(...[...b.children].map(c => c.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(c).marginBottom) || 0))) - top();
+    const avail = b.clientHeight;
+    if (used() > avail * 0.9) return;
+    const els = [b, ...b.querySelectorAll('*')].filter(el => !el.closest('svg') && !/^(IMG|INPUT|SELECT|TEXTAREA|BR|CANVAS)$/.test(el.tagName));
+    const base = els.map(el => { const cs = getComputedStyle(el); return [parseFloat(cs.fontSize) || 12, /px$/.test(cs.lineHeight) ? parseFloat(cs.lineHeight) : null]; });
+    const apply = f => els.forEach((el, i) => { el.style.fontSize = (base[i][0] * f).toFixed(2) + 'px'; if (base[i][1]) el.style.lineHeight = (base[i][1] * f).toFixed(2) + 'px'; });
+    let lo = 1, hi = 1.6;
+    for (let it = 0; it < 9; it++) { const mid = (lo + hi) / 2; apply(mid); if (over(b) || used() > avail - 6) hi = mid; else lo = mid; }
+    apply(lo);
   },
   /* draw contained or covered pictures at exactly their box shape, so nothing is squashed in the PDF */
   async fixImages(page) {

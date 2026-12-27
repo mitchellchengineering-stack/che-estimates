@@ -138,7 +138,7 @@
   /* a pay rise: a short letter, signed and kept on their file */
   HR.rateSpec = (c, rate, date, signer) => {
     const D = App.Docs, p = HR.person(c.personId) || {}, co = HR.CO(); const sg = HR.SIGNERS.find(s => s[0] === signer) || HR.SIGNERS[0];
-    return { head: D.fullHead('Change to your pay rate', p.name || '', [['Date', App.fmtLong(App.today())]]), run: D.runHead(p.name || '', 'Change to your pay rate'), foot: D.footFull(false), bottom: '', after: [], number: 'Pay rate',
+    return { fill: true, watermark: true, head: D.fullHead('Change to your pay rate', p.name || '', [['Date', App.fmtLong(App.today())]]), run: D.runHead(p.name || '', 'Change to your pay rate'), foot: D.footFull(false), bottom: '', after: [], number: 'Pay rate',
       flow: [D.blk(`<div class="hr-letter"><p>Dear ${e((p.name || '').split(' ')[0])},</p><p>We are pleased to confirm that your hourly rate will change from <b>$${App.num(c.data.rate).toFixed(2)}</b> to <b>$${App.num(rate).toFixed(2)}</b> an hour (before tax), from <b>${App.fmtLong(date)}</b>.</p><p>All other terms of your ${c.kind === 'casual' ? 'casual ' : ''}employment agreement stay the same. This letter forms part of that agreement once signed by both of us.</p><p>Thank you for your work.</p></div>`),
         D.blk(`<div class="hr-letter-sigs">${D.signRow([[`${sg[0]}, ${sg[1]}, for ${co.name}`, '1.5fr'], ['Date', '.7fr']])}${D.signRow([[`${p.name || ''}: I agree to this change`, '1.5fr'], ['Date', '.7fr']])}</div>`)] };
   };

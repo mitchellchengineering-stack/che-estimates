@@ -77,6 +77,6 @@
     ];
     const terms = HR.terms(kind);
     const after = [`<section class="blk tcs"><h1 class="h1" data-title="Terms of employment">Terms of employment</h1><ol data-items>${terms.map(([t, x]) => `<li><b>${e(t)}.</b> ${e(HR.fill(x, d))}</li>`).join('')}</ol></section>`];
-    return { form: true, noBar: true, theme: 'estimate', head, run, foot, flow, bottom: '', after, number: title };
+    return { form: true, noBar: true, theme: 'estimate', head, run, foot, flow, bottom: '', after, number: title, fill: true, watermark: true };
   };
 })();

@@ -282,6 +282,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['54', 'Dec 2026', ['PDFs: a <b>bigger logo</b> on page 2 onwards.', 'Pages with spare space now use it, with bigger, easier-to-read writing (SOP training records, estimate terms, contracts, letters, health and safety documents and more). Full pages stay as they were.', 'The <b>watermark</b> is back on SOPs and training records, the training manual, employment agreements and letters, health and safety documents, account applications and supply agreements.']],
     ['53', 'Dec 2026', ['CH FramePro: on raked walls, nogs carry on past the last stud until they meet the top plate (in the 3D model, take-off, fabrication drawings and the wall properties picture), instead of stopping a bay short.']],
     ['52', 'Dec 2026', ['CH FramePro: screws are black in the 3D model, and the wall properties picture shows mono pitch walls correctly (it showed a gable before). Flipping the start keeps a mono wall high at the same end.']],
     ['51', 'Dec 2026', ['CH FramePro: <b>mono pitch walls</b> finish cleanly at the high end (no little drop at the corner).', 'Nogs have a service hole <b>near each end</b> (one if the nog is under 600 mm), instead of one each side of every stud.', '<b>Screws</b> show at every intersection (studs into plates and nogs, K brace and lintel ends), on both faces, with <b>Service holes</b> and <b>Screws</b> buttons to show or hide them.']],
