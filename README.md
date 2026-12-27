@@ -1,6 +1,12 @@
 # CH Engineering Estimates
 
-## Latest update (version 49): costs and back-costing on open jobs
+## Latest update (version 50): CH FramePro walls
+
+1. **Upload all the files** (including framepro.html, index.html and version.json) and commit.
+
+---
+
+## Earlier update (version 49): costs and back-costing on open jobs
 
 1. **Upload all the files** (including openjobs.js, app.css, index.html and version.json) and commit.
 

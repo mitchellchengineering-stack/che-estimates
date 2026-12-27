@@ -109,7 +109,14 @@
     if (['tracker', 'followups', 'production', 'calendar', 'dashboard', 'map', 'help', 'home', 'coils', 'fasteners', 'sales', 'detailing', 'safety', 'maintenance', 'clients', 'battens'].includes(v[0])) App.cur = null;
     try { html = App.views[v[0]](...v.slice(1)); mount = App.views[v[0]].mount; }
     catch (er) { console.error(er); html = `<div class="empty"><h2>Something went wrong on this page</h2><p>${e(er.message)}</p><a class="btn" href="#/">Go home</a></div>`; }
-    main.innerHTML = html;
+    /* CH FramePro: a refresh (from syncing or saving) only redraws the bar above it, so the design you're working on isn't reloaded */
+    const fpWrap = keepScroll && v[0] === 'framepro' && App.FP && App.FP.keepFor === (v[1] || '') ? main.querySelector('.fp-wrap') : null;
+    if (fpWrap && fpWrap.querySelector('#fp-frame')) {
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      [...main.children].forEach(c => { if (c !== fpWrap) c.remove(); });
+      [...tmp.children].forEach(c => { if (!c.classList.contains('fp-wrap')) main.insertBefore(c, fpWrap); });
+      mount = null;
+    } else main.innerHTML = html;
     if (mount) try { mount(...v.slice(1)); } catch (er) { console.error(er); }
     App.renderNav(); App.renderTop();
     document.body.classList.remove('menu-open');
@@ -275,6 +282,7 @@
   A.homeScan = () => { if (App.Coil && App.Coil.ready()) App.Coil.openScan('out'); else location.hash = '#/coils'; };
 
   App.WHATSNEW = [
+    ['50', 'Dec 2026', ['CH FramePro: walls can rake as a <b>mono pitch</b> as well as a gable (Raking in the wall properties).', 'CH FramePro 3D: <b>nogs run through the studs</b> (the nog web is punched for each stud), <b>studs sit inside the top and bottom plates</b>, nogs and K braces open downward, and <b>32 mm service holes</b> show on every stud at 300, 500 and 2000 mm, beside each stud in the nogs, and wherever a service line crosses a lintel or K brace, always on the centre line of the steel.', 'CH FramePro no longer jumps back to the title block while you work: it stays on your tab when Framework syncs or saves.']],
     ['49', 'Dec 2026', ['Open jobs: every line has a <b>cost, margin % and sell price</b> (change any and the others follow), <b>+ Add a cost</b> for labour, freight and the like, and built-in <b>back-costing</b> showing the profit each month and to date.']],
     ['48', 'Dec 2026', ['<b>Open jobs</b> (Jobs, Open jobs): a running list of everything supplied to big jobs like Pullman, against the agreed total, one month at a time. Collate a month to send it to accounts (worded as a payment claim when a supply agreement is signed). Plans, IFC and detailing are kept in the job\'s folder.', 'Delivery dockets can be for an open job (their lines go onto it when signed) or for anything, just by typing the name. Lines can have a unit and sell price.']],
     ['47', 'Dec 2026', ['The detailing reader now reads <b>FRAMECAD Structure</b> PDFs (the ones with the engineering built in) as well as FRAMECAD Detailer: walls, trusses, floor panels and roof panels, with each frame\'s engineering status, load bearing walls, lintels, and the certifying engineer.']],

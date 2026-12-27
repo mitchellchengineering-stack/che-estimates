@@ -983,19 +983,25 @@ body.embed .job{display:none!important}
         <label for="pFlip">Flip start point</label>
       </div>
       <span class="props-hint bv-flip-hint">The stud centres are set out from the start end, marked in red. Flipping starts them from the opposite end.</span>
-      <div class="props-row check">
-        <input type="checkbox" id="pApex">
-        <label for="pApex">Apex (slope the top plate to a high point)</label>
+      <div class="props-row">
+        <label for="pRake">Raking</label>
+        <select class="field2" id="pRake"><option value="none">None (flat top plate)</option><option value="gable">Gable (rises to a high point along the wall)</option><option value="mono">Mono pitch (slopes one way, high at one end)</option></select>
       </div>
+      <input type="checkbox" id="pApex" hidden>
       <div id="apexFields" hidden>
-        <div class="props-row">
+        <div class="props-row" id="pApexPosRow">
           <label for="pApexPos">Apex position from the start of the wall (mm)</label>
           <input class="field2" id="pApexPos" type="text" inputmode="decimal" autocomplete="off">
         </div>
+        <div class="props-row" id="pMonoRow" hidden>
+          <label for="pMonoEnd">High end</label>
+          <select class="field2" id="pMonoEnd"><option value="start">At the start of the wall (the red end)</option><option value="end">At the far end</option></select>
+        </div>
         <div class="props-row">
-          <label for="pApexH">Apex height (mm)</label>
+          <label for="pApexH" id="pApexHLabel">Apex height (mm)</label>
           <input class="field2" id="pApexH" type="text" inputmode="decimal" autocomplete="off">
         </div>
+        <span class="props-hint" id="pRakeHint"></span>
       </div>
       <div class="props-row">
         <label for="pNog">Nog centres (mm)</label>
@@ -1356,6 +1362,7 @@ body.embed .job{display:none!important}
   /* ---- Tabs ---- */
   function show(name){
     if (TABS.indexOf(name) < 0) name = 'title';
+    try { sessionStorage.setItem('fp:tab', name); } catch (e) {}
     TABS.forEach(function(t){
       var on = t === name;
       var tab = document.getElementById('t-' + t);
@@ -1518,7 +1525,10 @@ body.embed .job{display:none!important}
     if (S3) S3.sig = null;
     currentJobId = j.id || null;
     try { if (currentJobId) localStorage.setItem(CURKEY, currentJobId); else localStorage.removeItem(CURKEY); } catch (e) {}
-    location.hash = 'title';
+    /* inside Framework, stay on the tab you were using (it reloads designs while you work); on its own, start at the title block */
+    var keepTab = null; try { keepTab = /[?&]embed=1/.test(location.search) ? sessionStorage.getItem('fp:tab') : null; } catch (e) {}
+    if (keepTab && TABS.indexOf(keepTab) >= 0){ if (location.hash.replace('#', '') !== keepTab) location.hash = keepTab; else show(keepTab); }
+    else location.hash = 'title';
     cleanKey = contentKey(snapshot());
     renderLib();
   }
@@ -1826,6 +1836,15 @@ body.embed .job{display:none!important}
   var propsEl = document.getElementById('props');
   var pH = document.getElementById('pH'), pApex = document.getElementById('pApex');
   var pApexPos = document.getElementById('pApexPos'), pApexH = document.getElementById('pApexH');
+  var pRake = document.getElementById('pRake'), pMonoEnd = document.getElementById('pMonoEnd');
+  /* Raking: none, gable (apex along the wall) or mono pitch (the high point at one end). A mono wall is stored as an apex at 0 or the full length. */
+  function rakeShow(){
+    var v = pRake.value; pApex.checked = v !== 'none'; apexFields.hidden = v === 'none';
+    document.getElementById('pApexPosRow').hidden = v !== 'gable'; document.getElementById('pMonoRow').hidden = v !== 'mono';
+    document.getElementById('pApexHLabel').textContent = v === 'mono' ? 'High end height (mm)' : 'Apex height (mm)';
+    document.getElementById('pRakeHint').textContent = v === 'mono' ? 'The wall height above is the low end. The top plate slopes up to this height at the high end.' : v === 'gable' ? 'The wall height above is at each end. The top plate rises to the apex height at the apex position.' : '';
+  }
+  pRake.addEventListener('change', rakeShow);
   var pNog = document.getElementById('pNog'), apexFields = document.getElementById('apexFields');
   var propsErr = document.getElementById('propsErr'), propsSub = document.getElementById('propsSub');
 
@@ -1895,14 +1914,16 @@ body.embed .job{display:none!important}
     propsSub.textContent = 'This wall is ' + fmtDist(L) + ' long. Changes show in the 3D tab.';
     pH.value = Math.round(p.h * 1000);
     pApex.checked = !!p.apex;
-    pApexPos.value = Math.round((p.apex ? p.apex.pos : L / 2) * 1000);
+    pRake.value = !p.apex ? 'none' : (p.apex.pos <= 0.001 || p.apex.pos >= L - 0.001) ? 'mono' : 'gable';
+    pMonoEnd.value = p.apex && p.apex.pos <= 0.001 ? 'start' : 'end';
+    pApexPos.value = Math.round((p.apex && pRake.value === 'gable' ? p.apex.pos : L / 2) * 1000);
     pApexH.value = Math.round((p.apex ? p.apex.h : p.h + 0.3) * 1000);
     pNog.value = Math.round(p.nog * 1000);
     pOpens = (l.openings || []).map(function(o){ return { h: o.h, w: o.w, sill: o.sill || 0, from: o.from, ref: o.ref, pos: o.pos }; });
     pBraces = (l.braces || []).map(braceNorm).filter(Boolean);
     pExtra = extraNorm(l.extra); pAdj = adjNorm(l.adj); bvSel = null; bvDrag = null; bvNote = ''; setBvTool('brace');
     pFlip.checked = !!l.flip;
-    closeOpenForm(); apexFields.hidden = !pApex.checked; renderOpens(); portalFill(l.portal);
+    closeOpenForm(); rakeShow(); renderOpens(); portalFill(l.portal);
     propsErr.textContent = '';
     [pH, pApexPos, pApexH, pNog].forEach(function(el){ el.removeAttribute('aria-invalid'); });
     propsEl.hidden = false;
@@ -1918,9 +1939,10 @@ body.embed .job{display:none!important}
     if (h === null || h < 0.3){ err = 'Wall height must be at least 300 mm.'; bad = pH; }
     else if (nog === null || nog < 0.1){ err = 'Nog centres must be at least 100 mm.'; bad = pNog; }
     else if (pApex.checked){
-      var pos = parseMm(pApexPos.value), ah = parseMm(pApexH.value);
-      if (pos === null || pos > L){ err = 'Apex position must be between 0 and ' + Math.round(L * 1000) + ' mm.'; bad = pApexPos; }
-      else if (ah === null || ah <= h){ err = 'Apex height must be higher than the wall height.'; bad = pApexH; }
+      var pos = pRake.value === 'mono' ? (pMonoEnd.value === 'start' ? 0 : L) : parseMm(pApexPos.value), ah = parseMm(pApexH.value);
+      if (pRake.value === 'gable' && pos !== null && (pos <= 0.001 || pos >= L - 0.001)){ err = 'For a gable, put the apex somewhere along the wall. To slope one way, choose Mono pitch.'; bad = pApexPos; }
+      else if (pos === null || pos > L){ err = 'Apex position must be between 0 and ' + Math.round(L * 1000) + ' mm.'; bad = pApexPos; }
+      else if (ah === null || ah <= h){ err = pRake.value === 'mono' ? 'The high end must be higher than the wall height.' : 'Apex height must be higher than the wall height.'; bad = pApexH; }
       else apex = { pos: pos, h: ah };
     }
     [pH, pApexPos, pApexH, pNog].forEach(function(el){ el.removeAttribute('aria-invalid'); });
@@ -2001,6 +2023,7 @@ body.embed .job{display:none!important}
     saveLines(); closeProps();
   }
   pApex.addEventListener('change', function(){ apexFields.hidden = !pApex.checked; });
+  rakeShow();
   document.getElementById('propsNo').addEventListener('click', closeProps);
   document.getElementById('propsYes').addEventListener('click', applyProps);
   propsEl.addEventListener('click', function(e){ if (e.target === propsEl) closeProps(); });
@@ -4455,6 +4478,58 @@ body.embed .job{display:none!important}
     box.dispose();
     return geo;
   }
+  /* Service lines: 32 mm holes punched in the centre of the web, the way the roll former does it. Every stud has one at
+     each height, and the line runs right through the wall, so anything crossing it (lintel posts and webs, K braces) gets one too. */
+  var SERVICE_H = [0.3, 0.5, 2.0], SERVICE_D = 0.032;
+  /* A lipped C made from its web, two flanges and two lips, so the web can have round holes and cut-outs. Built with the web
+     across x (width a), the flanges up y (b, open side +y) and the length along z, centred. holes are z positions; cuts are
+     [z0, z1] lengths of web punched out (where a stud passes through a nog). */
+  function partsGeo(len, a, b, holes, cuts){
+    var t = Math.min(0.0016, b * 0.08), lip = Math.min(0.012, a * 0.18, b * 0.45), r = SERVICE_D / 2, geos = [];
+    var segs = [[-len / 2, len / 2]];
+    (cuts || []).slice().sort(function(p, q){ return p[0] - q[0]; }).forEach(function(c){
+      var out = []; segs.forEach(function(sg){ if (c[1] <= sg[0] || c[0] >= sg[1]) out.push(sg); else { if (c[0] > sg[0] + 0.002) out.push([sg[0], c[0]]); if (c[1] < sg[1] - 0.002) out.push([c[1], sg[1]]); } }); segs = out; });
+    segs.forEach(function(sg){
+      var sh = new THREE.Shape(), w0 = -a / 2 + t, w1 = a / 2 - t;
+      sh.moveTo(sg[0], w0); sh.lineTo(sg[1], w0); sh.lineTo(sg[1], w1); sh.lineTo(sg[0], w1); sh.closePath();
+      (holes || []).forEach(function(z){ if (z - r > sg[0] + 0.003 && z + r < sg[1] - 0.003){ var hp = new THREE.Path(); hp.absarc(z, 0, r, 0, Math.PI * 2, true); sh.holes.push(hp); } });
+      var wg = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, steps: 1, curveSegments: 14 });
+      wg.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+      wg.translate(0, -b / 2, 0); geos.push(wg);
+    });
+    [-1, 1].forEach(function(sd){
+      var fl = new THREE.BoxGeometry(t, b, len); fl.translate(sd * (a / 2 - t / 2), 0, 0); geos.push(fl);
+      var lp = new THREE.BoxGeometry(lip, t, len); lp.translate(sd * (a / 2 - lip / 2), b / 2 - t / 2, 0); geos.push(lp);
+    });
+    return mergeGeos(geos);
+  }
+  /* Join simple geometries into one (positions and normals), so each member is still a single mesh. */
+  function mergeGeos(geos){
+    var pos = [], nor = [];
+    geos.forEach(function(g){ var n = g.index ? g.toNonIndexed() : g; if (!n.attributes.normal) n.computeVertexNormals(); pos.push(n.attributes.position.array); nor.push(n.attributes.normal.array); if (n !== g) n.dispose(); g.dispose(); });
+    var len = pos.reduce(function(t, p){ return t + p.length; }, 0), P = new Float32Array(len), N = new Float32Array(len), o = 0;
+    pos.forEach(function(p, i){ P.set(p, o); N.set(nor[i], o); o += p.length; });
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    geo.computeBoundingSphere(); return geo;
+  }
+  /* The same, shaped and turned like chanGeo (sgn turns the open side) for a member of box size w x h x d. */
+  function chanParts(w, h, d, sgn, holes, cuts){
+    var dims = [w, h, d], ax = [0, 1, 2].sort(function(p, q){ return dims[q] - dims[p]; });
+    var la = ax[0], wa = ax[1], fa = ax[2], len = dims[la], a = dims[wa], b = dims[fa];
+    var geo = partsGeo(len, a, b, holes, cuts);
+    function unit(i, sv){ var v = new THREE.Vector3(); v.setComponent(i, sv); return v; }
+    var ex = unit(wa, 1), ey = unit(fa, sgn < 0 ? -1 : 1), ez = unit(la, 1);
+    if (new THREE.Vector3().crossVectors(ex, ey).dot(ez) < 0) ex.negate();
+    geo.applyMatrix4(new THREE.Matrix4().makeBasis(ex, ey, ez));
+    return geo;
+  }
+  /* A stud with service holes, in the same frame as ceeGeometry: flange along x (open side +sgn x), web across y, length along z. */
+  function studParts(len, sgn, holes){
+    var geo = partsGeo(len, WALL_T, STUD_W, holes.map(function(z){ return sgn > 0 ? -z : z; }), null);
+    /* web across y, open side towards +sgn x, length along z (kept right-handed) */
+    geo.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(sgn, 0, 0), new THREE.Vector3(0, 0, -sgn)));
+    return geo;
+  }
   function ceeGeometry(len, sgn){
     var sh = new THREE.Shape();
     ceePts(sgn).forEach(function(q, i){ if (i === 0) sh.moveTo(q[0], q[1]); else sh.lineTo(q[0], q[1]); });
@@ -5277,10 +5352,20 @@ body.embed .job{display:none!important}
       var gw = g;
       if (g && !TO){ var bz = wallBase(l); if (bz > 0){ gw = new THREE.Group(); gw.position.y = bz; g.add(gw); } }
       var horiz = W.horiz, flip = W.flip, a0 = W.a0, L = W.L, pts = W.pts, roofAt = W.roofAt, ops = W.ops, cols = W.cols;
-      function member(along, up, sAlong, sUp, rot, mat, off, thk){
+      function member(along, up, sAlong, sUp, rot, mat, off, thk, opt){
         if (TO){ toAdd('walls', 'W' + (i + 1), TT, rot ? sAlong : Math.max(sAlong, sUp)); return; }
         var cee = !rot && /stud$/i.test(TT) && Math.abs(sAlong - STUD_W) < 1e-9;
-        var geo = cee ? ceeGeometry(sUp, horiz ? (flip ? 1 : -1) : (flip ? -1 : 1)) : chanGeo(horiz ? new THREE.BoxGeometry(sAlong, sUp, thk || WALL_T) : new THREE.BoxGeometry(thk || WALL_T, sUp, sAlong), /^(Top plate|Nog|Extra nog)$/.test(TT) ? -1 : 1);
+        /* open side down for the top plate, nogs and K braces */
+        var sgnC = /^(Top plate|Nog|Extra nog|K brace)$/.test(TT) ? -1 : 1, geo;
+        var vert = !rot && sUp > sAlong, sz = horiz ? (flip ? -1 : 1) : (flip ? 1 : -1), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+        /* service holes come in as points on the wall (along, height); turn them into distances along this member */
+        if (opt && opt.holesFlat) opt.holes = opt.holesFlat;
+        var hz = opt && opt.holes ? opt.holes.map(function(p){ return vert || cee ? p[1] - up : sz * ((p[0] - along) * cr + (p[1] - up) * sr); }).filter(function(z){ var L2 = (vert || cee ? sUp : sAlong) / 2; return Math.abs(z) < L2 - 0.03; }) : [];
+        var cz = opt && opt.cuts ? opt.cuts.map(function(c){ var z0 = sz * (c[0] - along), z1 = sz * (c[1] - along); return [Math.min(z0, z1), Math.max(z0, z1)]; }) : [];
+        if (!IFCX && (hz.length || cz.length)){
+          geo = cee ? studParts(sUp, horiz ? (flip ? 1 : -1) : (flip ? -1 : 1), hz)
+            : chanParts(horiz ? sAlong : (thk || WALL_T) + (opt.wide || 0), sUp, horiz ? (thk || WALL_T) + (opt.wide || 0) : sAlong, sgnC, hz, cz);
+        } else geo = cee ? ceeGeometry(sUp, horiz ? (flip ? 1 : -1) : (flip ? -1 : 1)) : chanGeo(horiz ? new THREE.BoxGeometry(sAlong, sUp, thk || WALL_T) : new THREE.BoxGeometry(thk || WALL_T, sUp, sAlong), sgnC);
         var mesh = new THREE.Mesh(geo, mat || S3.matWall); mesh.userData = { t: TT, o: 'W' + (i + 1), k: 'wall' };
         var al = flip ? L - along : along, rr = flip ? -rot : rot;
         mesh.position.set(horiz ? a0 + al : l.x1 + (off || 0), up, horiz ? -l.y1 + (off || 0) : -(a0 + al));
@@ -5295,6 +5380,9 @@ body.embed .job{display:none!important}
         gw.add(edges);
       }
       var nogC = Math.max(wallProps(l).nog, 0.05);
+      /* service holes for a member from (u0, v0) to (u1, v1): one wherever it crosses a service line */
+      function svc(u0, v0, u1, v1){ var out = []; SERVICE_H.forEach(function(h){ var lo = Math.min(v0, v1), hi = Math.max(v0, v1); if (h <= lo + 0.03 || h >= hi - 0.03) return; var k = Math.abs(v1 - v0) < 1e-6 ? null : (h - v0) / (v1 - v0); if (k === null) return; out.push([u0 + (u1 - u0) * k, h]); }); return out; }
+      function studSvc(c, y0, y1){ return { holes: svc(c, y0, c, y1) }; }
       /* A flat plate cut to a shape in the plane of the wall (points are distance along the wall and height), t thick, set off the
          wall's centre by off. */
       function polyPlate(pp, off, thk){
@@ -5328,22 +5416,26 @@ body.embed .job{display:none!important}
         member((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - PLATE_T / 2, Math.hypot(da, dh), PLATE_T, Math.atan2(dh, da));
       }
       TT = 'Cripple stud';
-      W.cripples.forEach(function(cr){ member(cr.c, (cr.lo + cr.hi) / 2, STUD_W, cr.hi - cr.lo); });
+      W.cripples.forEach(function(cr){ member(cr.c, (cr.lo + cr.hi) / 2, STUD_W, cr.hi - cr.lo, 0, null, 0, 0, studSvc(cr.c, cr.lo, cr.hi)); });
+      /* studs sit inside the top and bottom plates, so the dimples line up and they screw through the plate flanges */
+      var INSET = PLATE_T - 0.002;
       cols.forEach(function(k){
-        var yr = k.kind ? [PLATE_T, k.top] : studRange(l.adj, r3(k.c - W.ea), PLATE_T, k.top, W.roofAt(k.c)), sh = yr[1] - yr[0];
-        if (sh > 0.01){ TT = k.kind || 'Stud'; member(k.c, yr[0] + sh / 2, STUD_W, sh); }
+        var yr = k.kind ? [PLATE_T, k.top] : studRange(l.adj, r3(k.c - W.ea), PLATE_T, k.top, W.roofAt(k.c));
+        if (!TO || true){ if (Math.abs(yr[0] - PLATE_T) < 1e-6) yr[0] -= INSET; if (Math.abs(yr[1] - k.top) < 1e-6) yr[1] += INSET; }
+        var sh = yr[1] - yr[0];
+        if (sh > 0.01){ TT = k.kind || 'Stud'; member(k.c, yr[0] + sh / 2, STUD_W, sh, 0, null, 0, 0, studSvc(k.c, yr[0], yr[1])); }
       });
       TT = 'Plaster stud';
       W.plaster.forEach(function(k){
         var yr = studRange(l.adj, r3(k.c - W.ea), PLATE_T, k.top, W.roofAt(k.c)), sh = yr[1] - yr[0];
-        if (sh > 0.01) member(k.c, yr[0] + sh / 2, STUD_W, sh);
+        if (sh > 0.01) member(k.c, yr[0] + sh / 2, STUD_W, sh, 0, null, 0, 0, studSvc(k.c, yr[0], yr[1]));
       });
       /* Extra studs and nogs placed by hand in the wall properties (distances are from the start of the wall). */
       if (l.extra){
         TT = 'Extra stud';
         (l.extra.studs || []).forEach(function(p){
           var c = W.ea + p, yr = studRange(l.adj, r3(p), PLATE_T, W.roofAt(c) - PLATE_T, W.roofAt(c)), sh = yr[1] - yr[0];
-          if (isFinite(c) && c > STUD_W / 2 - 1e-6 && c < W.L - STUD_W / 2 + 1e-6 && sh > 0.01) member(c, yr[0] + sh / 2, STUD_W, sh);
+          if (isFinite(c) && c > STUD_W / 2 - 1e-6 && c < W.L - STUD_W / 2 + 1e-6 && sh > 0.01) member(c, yr[0] + sh / 2, STUD_W, sh, 0, null, 0, 0, studSvc(c, yr[0], yr[1]));
         });
         TT = 'Extra nog';
         (l.extra.nogs || []).forEach(function(n){
@@ -5366,22 +5458,22 @@ body.embed .job{display:none!important}
         member((u0 + u1) / 2, vt, span, NOG_T);
         TT = 'Lintel web';
         [u0 + STUD_W / 2, u1 - STUD_W / 2].forEach(function(uu){
-          if (vt - vb > 0.02) member(uu, (vb + vt) / 2, STUD_W, vt - vb);
+          if (vt - vb > 0.02) member(uu, (vb + vt) / 2, STUD_W, vt - vb, 0, null, 0, 0, { holes: svc(uu, vb, uu, vt) });
         });
         /* Webs as on the fabrication drawing: they rise to the middle and fall again, with a post at each panel point between. */
         var la = o.o0 - STUD_W / 2, lb = o.o1 + STUD_W / 2, LB2 = lb - la, np = Math.max(2, Math.round(LB2 / 0.52)), nx = [];
         for (var q = 0; q <= np; q++) nx.push(la + LB2 * q / np);
-        if (np > 2) for (var q2 = 1; q2 < np; q2++){ if (vt - vb > 0.02) member(nx[q2], (vb + vt) / 2, STUD_W, vt - vb); }
+        if (np > 2) for (var q2 = 1; q2 < np; q2++){ if (vt - vb > 0.02) member(nx[q2], (vb + vt) / 2, STUD_W, vt - vb, 0, null, 0, 0, { holes: svc(nx[q2], vb, nx[q2], vt) }); }
         for (var wi = 0; wi < np; wi++){
           var upw = wi < np / 2, wa = nx[wi], wb = nx[wi + 1], va = upw ? vb : vt, vc = upw ? vt : vb;
-          member((wa + wb) / 2, (va + vc) / 2, Math.hypot(wb - wa, vc - va), NOG_T, Math.atan2(vc - va, wb - wa));
+          member((wa + wb) / 2, (va + vc) / 2, Math.hypot(wb - wa, vc - va), NOG_T, Math.atan2(vc - va, wb - wa), null, 0, 0, { holes: svc(wa, va, wb, vc) });
         }
       });
       /* K brace: added by hand, one for each bay and nog level ticked in the wall properties picture. The spine sits on the stud
          nearer the start end of the wall and the two arms reach the top and bottom of the gap on the next stud. */
       function brace(u0, v0, u1, v1){
         TT = 'K brace';
-        member((u0 + u1) / 2, (v0 + v1) / 2, Math.hypot(u1 - u0, v1 - v0), NOG_T, Math.atan2(v1 - v0, u1 - u0));
+        member((u0 + u1) / 2, (v0 + v1) / 2, Math.hypot(u1 - u0, v1 - v0), NOG_T, Math.atan2(v1 - v0, u1 - u0), null, 0, 0, { holes: svc(u0, v0, u1, v1) });
       }
       var nogRowsM = wallNogRows(W, nogC);
       for (var bq = 0; bq < cols.length - 1; bq++){
@@ -5394,7 +5486,7 @@ body.embed .job{display:none!important}
         });
       }
       nogRowsM.forEach(function(row){
-        var run = 0, prev = null;
+        var run = 0, prev = null, runSegs = [];
         row.segs.forEach(function(sg){
           TT = 'Nog';
           var ja = adjNog(l.adj, r3((sg.a + sg.b) / 2 - W.ea), row.hn);
@@ -5405,14 +5497,25 @@ body.embed .job{display:none!important}
             if (nb - na > 0.01){ if (TO) toAdd('walls', 'W' + (i + 1), 'Nog', nb - na); else member((na + nb) / 2, row.hn, nb - na, NOG_T); }
             return;
           }
-          if (TO){
-            /* In the take off a nog runs on through each stud, so the stud width is added between neighbouring gaps. */
-            if (prev && prev.q === sg.q - 1 && prev.f1 && sg.f0 && run > 0) run += STUD_W;
-            else { if (run > 0) toAdd('walls', 'W' + (i + 1), 'Nog', run); run = 0; }
-            run += sg.b - sg.a; prev = sg;
-          } else member((sg.a + sg.b) / 2, row.hn, sg.b - sg.a, NOG_T);
+          /* the nog runs on through each stud (in the model and the take off), so the stud width is added between neighbouring gaps */
+          if (prev && prev.q === sg.q - 1 && prev.f1 && sg.f0 && (run > 0 || runSegs.length)){ run += STUD_W; }
+          else { flushNog(); run = 0; }
+          run += sg.b - sg.a; prev = sg; runSegs.push(sg);
         });
-        if (TO && run > 0) toAdd('walls', 'W' + (i + 1), 'Nog', run);
+        flushNog();
+        /* one nog through all the studs in a run: the web is punched the width of each stud it passes through, and there is a
+           service hole near each end of every bay so wires can run up beside the stud */
+        function flushNog(){
+          if (!runSegs.length){ return; }
+          if (TO){ if (run > 0) toAdd('walls', 'W' + (i + 1), 'Nog', run); }
+          else {
+            var na = runSegs[0].a, nb = runSegs[runSegs.length - 1].b, cuts = [], holes = [];
+            for (var r2 = 0; r2 < runSegs.length - 1; r2++) cuts.push([runSegs[r2].b, runSegs[r2 + 1].a]);
+            runSegs.forEach(function(s2){ if (s2.b - s2.a > 0.15){ holes.push([s2.a + 0.045, row.hn]); holes.push([s2.b - 0.045, row.hn]); } });
+            member((na + nb) / 2, row.hn, nb - na, NOG_T, 0, null, 0, 0, { cuts: cuts, holesFlat: holes, wide: 0.0012 });
+          }
+          runSegs = []; run = 0;
+        }
       });
     });
     trusses.forEach(function(z, zi){

@@ -15,11 +15,11 @@
       <div class="head-actions"><label class="fp-link"><span>Estimate</span><select data-act-change="fpLink"><option value="">Not linked to an estimate</option>${FP.linkable().map(x => `<option value="${x.id}" ${est && est.id === x.id ? 'selected' : ''}>${e(st.displayNumber(x))} ${e(x.heading || x.client.company || x.client.name || '')}</option>`).join('')}</select></label>
       ${est ? `<button class="btn primary" data-act="fpSave">Save to ${e(st.displayNumber(est))}</button><a class="btn" href="#/e/${est.id}">Open estimate</a>${est.type !== 'items' ? '<button class="btn ghost" data-act="fpTakeoff">Use take-off in My workings</button>' : ''}` : ''}</div></div>
       ${est ? `<p class="hint fp-status" id="fp-status">${est.design && est.design.savedAt ? `Last saved ${App.fmtStamp(est.design.savedAt)}${est.design.by ? ', ' + e(est.design.by) : ''}. Saves itself every couple of minutes and when you leave.` : 'Saves itself every couple of minutes and when you leave. Take snapshots on the 3D model to use on the estimate.'}</p>` : '<p class="hint fp-status">Pick an estimate above to link this design to it. Unlinked designs stay in FramePro\'s own Library on this computer.</p>'}
-      <div class="fp-wrap"><iframe id="fp-frame" title="CH FramePro" src="framepro.html?embed=1"></iframe></div>`;
+      <div class="fp-wrap"><iframe id="fp-frame" title="CH FramePro" src="framepro.html?embed=1&v=${window.APP_VERSION || 1}"></iframe></div>`;
   };
   App.views.framepro.mount = id => {
     const f = frame(); if (!f) return;
-    FP.loadedFor = null;
+    FP.loadedFor = null; FP.keepFor = id || '';
     const go = async () => { const b = bridge(); if (!b) return; if (FP.est && FP.loadedFor !== FP.est.id) { FP.loadedFor = FP.est.id; await FP.loadInto(FP.est); } };
     f.addEventListener('load', () => setTimeout(go, 300));
     clearInterval(FP.timer); FP.timer = setInterval(() => { if (App.route().name === 'framepro' && FP.est) FP.save(true); }, 120000);
